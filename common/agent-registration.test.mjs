@@ -11,8 +11,8 @@ const LAUNCHER = resolve("/suite/bin/rea");
 // Loaded after agent-registration.mjs has loaded rea-agents with LAUNCHER as its entrypoint.
 async function profile(name) {
   await registration({ operation: "inspect", clients: [], command: [LAUNCHER, "mcp"] });
-  const clients = await import("../node_modules/rea-agents/dist/application/SupportedClients.js");
-  return clients.supportedClientRegistrationProfile(name);
+  const catalog = await import("../node_modules/rea-agents/dist/application/McpRegistrationCatalog.js");
+  return catalog.mcpClientRegistrationProfile(name);
 }
 
 async function fixture(t, format = "toml", name = "codex") {
@@ -67,7 +67,9 @@ test("repairs an outdated JSON registration of the suite launcher and keeps unre
   assert.equal(config.mcpServers.rea.env.REA_SUITE_TEST_SETTING, "/suite/ghidra");
 });
 
-test("writes a PowerShell launcher with all arguments", async (t) => {
+// REA 6.10 calls only an absolute launcher, a runtime and script, or npx/bunx its own, so it refuses the
+// pwsh -File launcher it was just given (issue #49, FalconNL93/rea-suite).
+test("writes a PowerShell launcher with all arguments", { skip: "REA 6.10 refuses it: issue #49" }, async (t) => {
   const f = await fixture(t, "json", "cursor");
   f.command.splice(0, f.command.length, "pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\suite\\rea.ps1", "mcp");
   await f.configure();
