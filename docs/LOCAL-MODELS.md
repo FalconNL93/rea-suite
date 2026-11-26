@@ -1,6 +1,6 @@
 # Local models for reverse engineering
 
-Sources checked: **2026-11-03**. Research-based shortlist; **not benchmarked on local hardware**.
+Sources checked: **2026-11-26**. Research-based shortlist; **not benchmarked on local hardware**.
 Use these as starting candidates, not a measured ranking for reverse engineering.
 
 ## Choose by VRAM
@@ -19,7 +19,7 @@ Actual allocation includes KV cache, runtime buffers, and memory used by other a
 | 8 GB | Qwen3.5-9B | Q4_K_M | 5.68 GB | 16k | 0.5 GB | Limited headroom | Useful for one function at a time. Expect substantial manual correction. |
 | 12 GB | Mellum2.1-12B-A2.5B-Thinking | Q4_K_M | 8.07 GB | 32k | 0.5 GB | Likely | Useful for bounded coding and tool-assisted investigation. Keep tasks small. Compare with Qwen3.5-9B Q6_K (7.46 GB). |
 | 16 GB | Mellum2.1-12B-A2.5B-Thinking | Q6_K | 10.9 GB | 32k | 0.5 GB | Likely | Reasonable for small patches and feature components. Validate tool calls before relying on an agent loop. Compare with Qwen3.5-9B Q8_0 (9.53 GB). |
-| 24 GB | Qwen3.8-27B | Q4_K_M | 19.0 GB | 32k | 2.1 GB | Likely; check free VRAM | Practical starting point for longer investigations and multi-file changes. Still needs review. |
+| 24 GB | Qwen3.8-27B | Q4_K_M | 19.4 GB | 32k | 2.1 GB | Likely; check free VRAM | Practical starting point for longer investigations and multi-file changes. Still needs review. |
 | 32 GB | Qwen3.8-27B | Q8_0 | 28.6 GB | 32k | 2.1 GB | Tight | Useful. Q4 gives more context headroom if Q8 is tight; higher precision is not a guaranteed task improvement. |
 | 48 GB | Qwen3.8-27B | Q8_0 | 28.6 GB | 64k | 4.3 GB | Comfortable | Useful with room for larger evidence bundles. Avoid squeezing Coder-Next Q4_K_M into this tier. |
 | 64 GB | Qwen3-Coder-Next | Q4_K_M | 48.5 GB | 64k | 1.6 GB | Likely | Worth testing for sustained coding/tool work. Compare with Qwen3.8-27B Q8_0 on your actual tasks. |
@@ -36,7 +36,7 @@ Apple unified memory is shared with the OS, IDE, and Ghidra: a 32 GB Mac is not 
 GPU. Multiple GPUs need explicit runtime support; their capacities are not automatically pooled.
 VRAM capacity alone says little about response speed.
 
-REA 6.8.0 exposes 229 MCP tools; their schemas take about 61k tokens (measured with the Qwen3.8
+REA 6.8.0 exposes 229 MCP tools (not remeasured with 6.10.1); their schemas take about 61k tokens (measured with the Qwen3.8
 tokenizer). A client that sends all of them needs 96k–128k context; by calculation only the 12, 16, 48, 64
 and 96 GB rows fit that. With less, allow only the REA tools the task needs, or paste evidence instead.
 
@@ -49,9 +49,9 @@ self-hosting their weights is not available. Access depends on the product, plan
 | Task | Local setup to test | OpenAI reference | Claude reference |
 |---|---|---|---|
 | Explain a short function, extract strings, draft a small edit | 8–16 GB; narrow evidence | GPT-6 Luna | Haiku 5.5 |
-| Implement a bounded feature across a few files | 12–32 GB; split and test each step | GPT-6.1 Sol | Sonnet 5.5 |
-| Follow a long tool-driven investigation or substantial repository change | 24–96 GB; measure full-task success | GPT-6.1 Sol | Opus 5.5 |
-| Resolve difficult, ambiguous behavior across many components | No established local equivalent in this guide | GPT-6 Astra | Fable 5.1 |
+| Implement a bounded feature across a few files | 12–32 GB; split and test each step | GPT-6.2 Sol | Sonnet 5.5 |
+| Follow a long tool-driven investigation or substantial repository change | 24–96 GB; measure full-task success | GPT-6.2 Sol | Opus 5.5 |
+| Resolve difficult, ambiguous behavior across many components | No established local equivalent in this guide | GPT-6.2 Astra | Fable 5.2 |
 
 Use the hosted references as comparison runs on the same evidence and tests. A small local
 model may handle a particular function well while failing the surrounding investigation.
@@ -70,10 +70,10 @@ For sharded models, download every shard and count their combined size.
 |---|---|---|
 | Qwen3.5-4B / 9B | [4B](https://huggingface.co/Qwen/Qwen3.5-4B), [9B](https://huggingface.co/Qwen/Qwen3.5-9B) | [Unsloth 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/tree/main), [Unsloth 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/tree/main): `Qwen3.5-{4B,9B}-Q4_K_M.gguf` |
 | Mellum2.1 | [JetBrains](https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking) | [Official GGUF](https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking-GGUF/tree/main): `Mellum2.1-12B-A2.5B-Thinking-{Q4_K_M,Q6_K}.gguf` |
-| Qwen3.8-27B | [Qwen](https://huggingface.co/Qwen/Qwen3.8-27B) | [ggml-org](https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/tree/main): `Qwen3.8-27B-{Q4_K_M,Q8_0}.gguf` (revision `a316ea5`); Unsloth `Qwen3.8-27B-UD-Q4_K_M.gguf` (16.46 GB) leaves more context room |
+| Qwen3.8-27B | [Qwen](https://huggingface.co/Qwen/Qwen3.8-27B) | [ggml-org](https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/tree/main): `Qwen3.8-27B-{Q4_K_M,Q8_0}.gguf` (revision `c186941`; re-converted 2026-11-08, Q4_K_M grew to 19.4 GB); Unsloth `Qwen3.8-27B-UD-Q4_K_M.gguf` (16.56 GB, UD3.1 of 2026-11-11) leaves more context room |
 | Qwen3-Coder-Next | [Qwen](https://huggingface.co/Qwen/Qwen3-Coder-Next) | [Unsloth Q4](https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/tree/main): `Qwen3-Coder-Next-Q4_K_M.gguf`; [Q6 shards](https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/tree/main/Q6_K): all three `Qwen3-Coder-Next-Q6_K-*-of-00003.gguf` files |
 
-Mellum is a coding/tool-use candidate at modest memory cost; Qwen3.8 is a general reasoning
+Mellum is a coding/tool-use candidate at modest memory cost (Mellum2.1-12B-A2.5B-Instruct, 2026-11-13, is the non-thinking sibling with the same file sizes and the `hermes` parser; JetBrains scores it below Thinking on SWE-bench and BFCL); Qwen3.8 is a general reasoning
 candidate; Coder-Next targets agentic coding. Their published coding scores do not establish
 accuracy on disassembly, ABI recovery, or game patches. MoE active parameter counts describe
 compute, not resident weight memory: Coder-Next has 80B total parameters despite 3B active.
@@ -85,11 +85,11 @@ Check the license of both the original model and the chosen derivative before de
 
 ## Alternatives to test
 
-- **24–32 GB, MoE:** [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), [ggml-org Q4_K_M, 20.4 GB](https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/tree/main). Thinking model; small KV cache. Older non-thinking option: [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct), [ggml-org Q4_K_M, 18.0 GB](https://huggingface.co/ggml-org/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main); its KV cache limits 24 GB cards to about 32k.
-- **24 GB, repository edits:** [Devstral Small 2 24B](https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512), [Unsloth Q4_K_M, 14.3 GB](https://huggingface.co/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF/tree/main). Check derivative licensing and runtime support. Upstream changed special tokens and tokenizer files in June–July 2026; current GGUFs predate that. Its KV cache is large (about 5.4 GB at 32k).
+- **24–32 GB, MoE:** [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), [ggml-org Q4_K_M, 20.5 GB](https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/tree/main). Thinking model; small KV cache. Older non-thinking option: [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct), [ggml-org Q4_K_M, 18.0 GB](https://huggingface.co/ggml-org/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main); its KV cache limits 24 GB cards to about 32k.
+- **24 GB, repository edits:** [Devstral Small 2 24B](https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512), [Unsloth Q4_K_M, 14.3 GB](https://huggingface.co/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF/tree/main). Check derivative licensing and runtime support. Upstream changed special tokens and tokenizer files in June–July 2026 and the chat template on 2026-11-24; current GGUFs predate all three. Its KV cache is large (about 5.4 GB at 32k).
 - **Small-model experiments:** [MiMo-V2.6-Distill-Qwen-9B](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B) ([bartowski Q4_K_M, 5.84 GB](https://huggingface.co/bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF/tree/main)) uses its own template and reasoning format; its card lists use restrictions, including malicious cyber activity. [Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it) ([Google QAT Q4_0, 6.98 GB](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/tree/main)) is another tool-use candidate; its tokenizer was fixed on 2026-10-30, after that GGUF. Neither has a validated REA configuration here.
 - **Decompilation research:** [LLM4Decompile / SK²Decompile](https://github.com/albertan017/LLM4Decompile) specialize in assembly-to-C or decompiler-output refinement. Evaluate separately; they are not general feature-development agents. Weights are tagged MIT; the repository cites the DeepSeek License as well.
-- **Recent, unverified:** [Flint](https://huggingface.co/RecursiveSI/flint) (39.8B MoE, [ggml-org Q4_K_M, 23.4 GB](https://huggingface.co/ggml-org/Flint-GGUF/tree/main)), released 2026-10-21; needs llama.cpp v0.8.0 or newer. Publisher scores only.
+- **Recent, unverified:** [Flint](https://huggingface.co/RecursiveSI/flint) (39.8B MoE, [ggml-org Q4_K_M, 23.4 GB](https://huggingface.co/ggml-org/Flint-GGUF/tree/main)), released 2026-10-21; needs llama.cpp v0.8.0 or newer. Publisher scores only. [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (26.4B looped MoE, [ggml-org IQ4_NL, 17.6 GB](https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/tree/main)), released 2026-11-20; needs llama.cpp b12757 or newer, and its reasoning cannot be fully turned off. Its card warns of reasoning loops and of destructive tool actions taken without confirmation. Publisher scores only.
 
 ## Use with REA
 
