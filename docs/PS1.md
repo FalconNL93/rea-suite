@@ -4,8 +4,8 @@ How to take a PlayStation game from its disc image to what a port, a decompilati
 recompilation needs, with the suite's tools in the order they are used. Each step says what its
 output decides and feeds next. The tools, the `rea-suite playstation` command and what the community
 uses that the suite lacks are in [PLAYSTATION.md](PLAYSTATION.md); this page links them and does not
-repeat them. No port has taken this route yet (2026-11-12): the traps below come from the tools'
-documentation and the decompilation projects, and the first port adds its own.
+repeat them. Time to Kill (duke-nukem-ttk, from 2026-11-14) is the first port on this route; most traps
+below come from the tools' documentation and the decompilation projects, the rest from that port.
 
 Components: `playstation`, and `decomp` for steps 6 and 7 (`rea-suite select`).
 
@@ -68,6 +68,8 @@ rea-ghidra xrefs     --project work/game/ghidra SLUS_000.00 -o out.c -- "MEMCARD
   loaded there by itself, so set such a reference by hand to the overlay meant.
 - `rea-suite playstation --ghidra` disables CERT Kaiju's Function Hashing for the import, which throws
   on this processor; other analyzer errors stay as warnings in `logs/ghidra.log`.
+- A scan of absolute addresses finds every reader of a global only when the game makes no
+  `$gp`-relative accesses: check that, and scan the overlays too (duke-nukem-ttk `docs/research/2026-11-24-subtitles.md`).
 - REA does not open PS-X EXEs (its MIPS policy, [PLAYSTATION.md](PLAYSTATION.md#rea)): use
   `rea-ghidra` and the Ghidra GUI.
 
@@ -115,6 +117,8 @@ jpsxdec -x work/game/media.idx -a video -dir work/game/media
 
 - jPSXdec reads the original sectors, so give it the image, not the extracted files: XA and STR data
   live in Mode 2 Form 2 sectors that a file copy loses.
+- An XA clip lasts its sectors / 150 s at double speed with eight channels interleaved; ffmpeg's
+  `psxstr` reader decodes it (duke-nukem-ttk `docs/research/2026-11-24-subtitles.md`).
 - Formats the game invents (archives, models, levels) need a parser of the port's own; ImHex patterns
   and the code that reads them (step 3) are the route.
 
@@ -154,6 +158,9 @@ What a recompilation of a PS1 executable needs, whichever recompiler is used:
   root counters, interrupts. A port answers them at a layer, or answers the PsyQ libraries at their
   API edge (`libgpu`, `libcd`, `libspu`) so the hardware is never reached; the signatures of step 3
   name that edge.
+- **Seek timing**: libcd's `CdControl` gives a completion that arrives while it runs to the old
+  sync callback, so complete a seek in real-hardware time (Beetle: at least 20000 cycles), never scaled
+  by a fast disc speed (duke-nukem-ttk `docs/research/2026-11-25-music-after-continue.md`, a run pending).
 - **Recompilers**: [psxrecomp](https://github.com/RetroPortingToolKit/psxrecomp) (to C, PolyForm Noncommercial;
   alpha releases with a Windows CLI since v0.3.x, 2026-11) and [RecompOne](https://github.com/BlackLabelHQ/RecompOne)
   (to C#, MIT; source only). Both are taken by a port as its own dependency; the suite does not build them. What each solves and how (overlays
