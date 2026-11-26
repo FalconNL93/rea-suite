@@ -181,6 +181,14 @@ class Symbols(unittest.TestCase):
         )
 
 
+def tools_yml(tmp: str, listed: bool) -> Path:
+    """A tools.yml whose Ghidra installs ghidra-xbe, or holds it back."""
+    extensions = "{xbe: {github: XboxDev/ghidra-xbe}}" if listed else "{}"
+    path = Path(tmp) / "tools.yml"
+    path.write_text(f"tools:\n  ghidra:\n    ghidra-extensions: {extensions}\n")
+    return path
+
+
 class Loader(unittest.TestCase):
     def test_missing_or_mismatched_extension_names_the_fix(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -211,7 +219,19 @@ class Loader(unittest.TestCase):
                     patch.object(xbox.ghidra_headless.AnalyzeHeadless, "run", probe),
                     contextlib.redirect_stdout(io.StringIO()),
                 ):
-                    self.assertEqual(xbox.check(install), code)
+                    self.assertEqual(xbox.check(install, tools_yml(tmp, listed=True)), code)
+
+    def test_check_reports_a_held_extension_without_failing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            install = fake_install(tmp)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = xbox.check(install, tools_yml(tmp, listed=False))
+            self.assertEqual(code, xbox.HELD)
+            self.assertIn("ghidra-xbe held: no build for Ghidra 12.1.4", out.getvalue())
+
+    def test_the_suite_lists_or_holds_the_extension(self):
+        self.assertIsInstance(xbox.listed(), bool)
 
 
 @unittest.skipUnless(os.environ.get("REA_XBOX_SAMPLE"), "REA_XBOX_SAMPLE=<default.xbe> not set")

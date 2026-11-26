@@ -41,6 +41,10 @@ KEYS = {
 LOADER_NAME = "Xbox Executable Format (XBE)"
 EXTENSION = "ghidra-xbe"
 FIX = "rea-suite tools reinstall ghidra"
+TOOLS_YML = Path(__file__).resolve().parents[1] / "tools.yml"
+# Exit status of `check` when tools.yml holds the extension back (no build for this Ghidra yet):
+# doctor reports it as information, not as a failure.
+HELD = 2
 OS_DIRS = {"linux": "linux_x86_64", "windows": "win_x86_64", "macos": "mac_x86_64"}
 
 
@@ -260,9 +264,23 @@ def loader_problem(install: Path) -> str | None:
     return None
 
 
-def check(install: Path) -> int:
+def listed(tools_yml: Path = TOOLS_YML) -> bool:
+    """Whether tools.yml installs ghidra-xbe; it is commented out while it is held."""
+    import yaml
+
+    tools = yaml.safe_load(tools_yml.read_text())["tools"]
+    return "xbe" in (tools["ghidra"].get("ghidra-extensions") or {})
+
+
+def check(install: Path, tools_yml: Path = TOOLS_YML) -> int:
     """Doctor's check: the files are in place, and Ghidra imports the extension's own sample XBE
-    (nxdk's triangle, homebrew) through it, without analysis."""
+    (nxdk's triangle, homebrew) through it, without analysis. HELD when tools.yml holds it back."""
+    if not listed(tools_yml):
+        print(
+            f"{EXTENSION} held: no build for Ghidra {ghidra_version(install)} yet "
+            "(common/tools.yml, docs/XBOX-CLASSIC.md)"
+        )
+        return HELD
     problem = loader_problem(install)
     if problem:
         print(problem)

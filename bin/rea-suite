@@ -531,12 +531,13 @@ cmd_doctor() {
   else
     bad "xexloaderwv" "$xex"
   fi
-  local xbe
-  if xbe="$(uv run --offline --no-sync common/rea_suite/xbox.py check 2>&1)"; then
-    ok "ghidra-xbe" "$xbe"
-  else
-    bad "ghidra-xbe" "$xbe"
-  fi
+  local xbe status=0
+  xbe="$(uv run --offline --no-sync common/rea_suite/xbox.py check 2>&1)" || status=$?
+  case "$status" in
+    0) ok "ghidra-xbe" "$xbe" ;;
+    2) info "ghidra-xbe" "$xbe" ;; # held in tools.yml until a build for this Ghidra exists
+    *) bad "ghidra-xbe" "$xbe" ;;
+  esac
   local console out
   for console in gamecube psp; do
     components selected | grep -qx "$console" || continue

@@ -20,8 +20,16 @@ What lies around this page:
   interpreter and static recompiler in `src/cpu/`, the Direct3D 8 layer in `docs/d3d8.md`).
 
 Install: component `xbox` (`rea-suite select`, then `rea-suite setup`) brings xemu and extract-xiso.
-The XBE loader for Ghidra, ghidra-xbe with its XbSymbolDatabase CLI, is always installed with Ghidra;
+The XBE loader for Ghidra, ghidra-xbe with its XbSymbolDatabase CLI, is installed with Ghidra;
 `rea-suite doctor` checks that it loads (`rea-suite xbox check`).
+
+**Held since 2026-11-26:** the suite moved to Ghidra 12.2 (what REA 6.10 needs), and ghidra-xbe has no
+12.2 build yet (its newest, `build-202610161023`, is for 12.1.4). Its entry in `common/tools.yml` is
+commented out and `rea-suite xbox check` reports it as held. It returns when ghidra-xbe ships a 12.2
+build. Until then the previous Ghidra 12.1.4, kept beside 12.2 with ghidra-xbe in it, still serves
+step 3 and `rea-suite xbox symbols` (which runs ghidra-xbe's CLI):
+`GHIDRA_INSTALL_DIR=<suite>/tools/ghidra/Ghidra_12.1.4_build rea-ghidra ...`, with a project of its
+own, since 12.1.4 cannot open a project that 12.2 has saved. Do not prune that version until then.
 
 ## 1. The disc image, unpacked as data
 
@@ -79,8 +87,8 @@ rea-suite xbox symbols default.xbe -o xdk-symbols.tsv    # the same library name
   `x86:LE:32:default`, compiler spec `windows`): sections at their addresses, the kernel imports as
   `xboxkrnl.exe::<name>` external references, and during analysis its "Xbox Symbol Database Analyzer"
   labels the XDK functions XbSymbolDatabase recognizes, in a namespace per library (`D3D8::...`).
-- REA does not open an XBE (REA 6.8.0: "unsupported binary format", checked 2026-11-12): use
-  `rea-ghidra` and the `rea-suite xbox` commands. REA 6.9.0 (2026-11-12) is out and not yet checked here.
+- REA does not open an XBE ("unsupported binary format": REA 6.8.0 on 2026-11-12, 6.10.1 on 2026-11-26):
+  use `rea-ghidra` and the `rea-suite xbox` commands.
 - **Library names come from XbSymbolDatabase's patterns** (Cxbx-Reloaded's OOVPA signatures, per XDK
   build), not from Ghidra's FunctionID. Ghidra's own `vsOlder_x86` set names some of the statically
   linked C runtime (xboxrecomp's ghidra_naming measured 134 names on Burnout 3); there is no XDK

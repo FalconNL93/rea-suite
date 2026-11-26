@@ -8,6 +8,14 @@ entry against a newer rea-agents before relying on it, and remove it once it is 
 Found with rea-agents 6.8.0 (the latest on npm on 2026-11-06) and the pinned Ghidra, by the Rogue Spear
 port on `R6BO.exe` and `R6BOEditor.exe` (2026-11-05/06).
 
+## Held with Ghidra 12.2: the XBE loader
+
+REA 6.10 needs Ghidra 12.2 (its bridge does not compile on 12.1), and the suite moved to it on
+2026-11-26. ghidra-xbe has no 12.2 build yet, so the suite holds it back (`common/tools.yml`); it
+returns when ghidra-xbe ships one. REA itself never opened XBEs (work queue issue
+[#8](https://git.falcon-net.nl/FalconNL93/rea-suite/issues/8)); the workaround is in
+[XBOX-CLASSIC.md](XBOX-CLASSIC.md) ("Held since 2026-11-26": the previous Ghidra 12.1.4).
+
 ## Reproduced
 
 Reproduced with a 15 KB i686 PE built with mingw, by asking for a procedure at an address in `.data`

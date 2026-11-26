@@ -113,7 +113,8 @@ rea-ghidra decomp --project <port>/re/ghidra main.dol 0x80003100
   `Project.exec()`, which the Gradle 9.7.1 of Ghidra 12.1.4 no longer has. The suite builds commit
   `bc17469` (2026-11-11, which moved to `providers.exec`) for the installed Ghidra on `rea-suite setup`;
   `rea-suite setup --no-build` (or `REA_TOOLS_NO_BUILD=1`) skips it. `rea-suite gamecube check`
-  (doctor runs it when the component is selected) checks the files. Checked 2026-11-13: built with the suite's JDK 21 and
+  (doctor runs it when the component is selected) checks the files. Not yet rebuilt for Ghidra 12.2 (the pin since 2026-11-26): the component is not
+  selected on the checking host. Checked 2026-11-13: built with the suite's JDK 21 and
   Ghidra 12.1.4, it imported a synthetic DOL as "Nintendo GameCube/Wii Binary (Executable)" and decoded
   `ps_add f1,f2,f3` and `psq_l f0,0x0(r3),0x0,GQR0`.
 - **Headless trap**: the loader asks in a dialog for a symbol map when none sits beside the DOL

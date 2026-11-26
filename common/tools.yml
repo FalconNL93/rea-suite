@@ -45,7 +45,7 @@
 # when that component is selected.
 #
 # ghidra-extensions: resolved again for every Ghidra version. `asset` is a regex
-#              in which {ghidra} is the Ghidra version (e.g. 12.1.4); the newest
+#              in which {ghidra} is the Ghidra version (e.g. 12.2); the newest
 #              release with such a build is used. With `build: true` and no
 #              matching build, the newest release's source (`subdir` if nested)
 #              is built with Ghidra's own Gradle wrapper (`gradle-args` adds arguments;
@@ -75,7 +75,7 @@ tools:
   # GhidraReleasePolicy.js); `rea-tools rea-pins` checks it on update and doctor.
   ghidra:
     github: NationalSecurityAgency/ghidra
-    version: Ghidra_12.1.4_build
+    version: Ghidra_12.2_build
     assets:
       linux: '^ghidra_.*_PUBLIC_\d+\.zip$'
       macos: '^ghidra_.*_PUBLIC_\d+\.zip$'
@@ -113,37 +113,45 @@ tools:
               macos: '^z3-4\.12\.1-arm64-osx-11\.0\.zip$'
               windows: '^z3-4\.12\.1-x64-win\.zip$'
             copy: {'bin/*.jar': lib, 'bin/*.so': 'os/{os}', 'bin/*.dylib': 'os/{os}', 'bin/*.dll': 'os/{os}'}
-      # Xbox 360 XEX loader (rea-suite xbox360). Pinned: 12.1.3's source, built for Ghidra 12.1.4,
-      # is the release `xbox360` was verified with (CoD3's XEX and PE image, 2026-11-03); move it
-      # with the Ghidra pin, then run `rea-suite xbox360 check`.
+      # Xbox 360 XEX loader (rea-suite xbox360). Pinned to the release `xbox360` was verified
+      # with: 12.2, its build for Ghidra 12.2 (2026-11-26; 12.1.3 before, CoD3's XEX and PE image,
+      # 2026-11-03); move it with the Ghidra pin, then run `rea-suite xbox360 check`.
       xexloaderwv:
         github: zeroKilo/XEXLoaderWV
-        version: '12.1.3'
+        version: '12.2'
         asset: '^ghidra_{ghidra}_PUBLIC_\d+_XEXLoaderWV\.zip$'
         build: true
         subdir: XEXLoaderWV
+      # Held (2026-11-26): ghidra-xbe has no build for Ghidra 12.2 yet (its newest,
+      # build-202610161023, is for 12.1.4), and it is prebuilt only. It returns, uncommented,
+      # when ghidra-xbe ships a 12.2 build; until then `rea-suite xbox check` says it is held.
       # Original Xbox XBE loader (rea-ghidra, rea-suite xbox): sections at their addresses, kernel
       # imports by ordinal, and XDK library functions named during analysis by the XbSymbolDatabase
       # CLI it bundles (v3.1.160, MIT; Linux x86_64, Windows x64, macOS x86_64, which Ghidra runs
       # under Rosetta 2 on Apple Silicon). Upstream releases a build for each Ghidra version; no
       # source build here (its build.sh fetches its own Ghidra and JDK, and the repository has no
       # license file).
-      xbe:
-        github: XboxDev/ghidra-xbe
-        asset: '^ghidra_{ghidra}_PUBLIC_\d+_ghidra-xbe\.zip$'
+      # xbe:
+      #   github: XboxDev/ghidra-xbe
+      #   asset: '^ghidra_{ghidra}_PUBLIC_\d+_ghidra-xbe\.zip$'
+      # Held (2026-11-26): its pinned commit does not build with Ghidra 12.2 (DOSHeader implements
+      # the removed Writeable). It returns with upstream PR #19, which fixes that, once merged.
       # LE/LX loader (DOS/4GW and DOS/16 LE, DOS32A, OS/2 LX, VxD): objects at their bases, every
       # fixup applied, typed headers; per-object base and selector overrides. Pinned to a commit:
       # Ghidra 12.1's compiler-spec fix and the Watcom ABI came after its newest release (v12.0.1).
       # Wanted by the Theme Park port (DOS/4GW, 2026-11-11); move it with the Ghidra pin.
-      lxloader:
-        github: yetmorecode/ghidra-lx-loader
-        commit: 60bae5199fdada5b3b825741a94bfbbe04cb7a5f
-        build: true
+      # lxloader:
+      #   github: yetmorecode/ghidra-lx-loader
+      #   commit: 60bae5199fdada5b3b825741a94bfbbe04cb7a5f
+      #   build: true
+      # Held (2026-11-26): 2026.08.31 does not build with Ghidra 12.2 (TaskMonitor.checkCanceled
+      # is gone). It returns with upstream PR #45, which fixes that, once merged; REA 6.10 inspects
+      # UEFI firmware volumes itself meanwhile.
       # UEFI, PCI option ROM and other firmware loaders
-      firmware-utils:
-        github: al3xtjames/ghidra-firmware-utils
-        asset: '^ghidra_{ghidra}_PUBLIC_\d+_ghidra-firmware-utils\.zip$'
-        build: true
+      # firmware-utils:
+      #   github: al3xtjames/ghidra-firmware-utils
+      #   asset: '^ghidra_{ghidra}_PUBLIC_\d+_ghidra-firmware-utils\.zip$'
+      #   build: true
       # Optional console loaders; exact-version release assets only (the psx source lacks its PsyQ submodule).
       psx:
         component: playstation
@@ -154,8 +162,8 @@ tools:
         github: chaoticgd/ghidra-emotionengine-reloaded
         asset: '^ghidra_{ghidra}_PUBLIC_\d+_ghidra-emotionengine-reloaded\.zip$'
       # PS3 ELF/PRX: import and export tables named from its NID list, the TOC (r2) set from the
-      # OPDs, LV2 syscalls named (component ps3, docs/PS3.md). No release for Ghidra 12.1.4
-      # (its newest, 1.0111, stops at 12.1.2), so a source build; the repository has no license.
+      # OPDs, LV2 syscalls named (component ps3, docs/PS3.md). Release 1.0115 has a Ghidra 12.2
+      # build; the source build stays as the fallback. The repository has no license.
       ps3ghidrascripts:
         component: ps3
         github: clienthax/Ps3GhidraScripts
@@ -174,7 +182,7 @@ tools:
         build: true
       # PSP Allegrex processor: VFPU, PSP relocations, PPSSPP .sym scripts (component psp,
       # docs/PSP.md). REA's PSP profile (6.8.0 and 6.9.0) uses it from Extensions/ghidra-allegrex.
-      # Not pinned: v21.4 is the newest release with a 12.1.4 build; v21.5 and later are 12.2 only.
+      # Not pinned: v21.6 (2026-10-31) is the newest release with a 12.2 build.
       allegrex:
         component: psp
         github: kotcrab/ghidra-allegrex
@@ -630,10 +638,10 @@ tools:
       windows: '^jadx-headless-mcp-[\d.]+-all\.jar$'
 
   # Agent-first decompiler ported from Ghidra (REA_KUNA_COMMAND).
-  # Pinned to the version rea verifies; newer releases may work.
+  # Pinned to the version rea verifies (KUNA_VERIFIED_VERSION, rea-agents 6.10.1); newer releases may work.
   kuna:
     github: Noelo-Lab/kuna
-    version: v1.990
+    version: v1.1000
     assets:
       linux: '^kuna-v[\d.]+-linux-x86_64\.tar\.gz$'
       macos: '^kuna-v[\d.]+-macos-arm64\.tar\.gz$'

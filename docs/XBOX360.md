@@ -18,7 +18,7 @@ What lies around this page:
   whose "Lessons" keep the Xbox 360 entries short and point here.
 
 Install: XEXLoaderWV, the XEX loader for Ghidra, is always installed with Ghidra (pinned in
-`common/tools.yml`, built from source for 12.1.4); `rea-suite doctor` checks that it loads
+`common/tools.yml`: release 12.2, its build for Ghidra 12.2); `rea-suite doctor` checks that it loads
 (`rea-suite xbox360 check`). Reading a game's .zar or disc image needs nothing more; component
 `game-archives` brings extract-xiso and zarchive for unpacking whole or packing.
 
@@ -127,7 +127,7 @@ string property's size as 2 where the XLAST says 0. Code: `common/rea_suite/xdbf
 `rea-suite xbox360` runs the suite's Ghidra headless on an XEX (by its `XEX2` magic, through the
 XEXLoaderWV extension) or on the PE image extracted from one (COFF machine 0x01f2), both as
 `PowerPC:BE:64:A2ALT-32addr` (big-endian 64-bit with Altivec, 32-bit addresses). REA itself does not
-open either (its PowerPC lane is ELF32 only; REA 6.8.0, not rechecked with 6.9.0). The Ghidra project is
+open either (its PowerPC lane is ELF32 only; a synthetic XEX: "unsupported binary format", REA 6.10.1, 2026-11-26). The Ghidra project is
 yours: pass its folder; the suite keeps nothing in `work/`.
 
 ```sh
@@ -247,8 +247,8 @@ XGD1/2/3 disc images); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info
 read-only. Opt-in with Ghidra: `REA_XBOX360_INTEGRATION=1` (a synthetic PE) and
 `REA_XBOX360_SAMPLE=<file>` with `REA_XBOX360_ADDRESS=<hex>` (a real executable, read-only).
 XEXLoaderWV is pinned in `common/tools.yml`; `rea-suite tools reinstall ghidra` puts it back when doctor
-reports it missing. Its newest release is built for Ghidra 12.1.3 and none exists for 12.2 yet
-(2026-11-13); the README's "Ghidra and its extensions" has the 12.2 plan.
+reports it missing. Release 12.2 (its Ghidra 12.2 build) is the pin since 2026-11-26: `rea-suite
+xbox360 check` and `REA_XBOX360_INTEGRATION=1` passed with it.
 
 ## What is still missing
 

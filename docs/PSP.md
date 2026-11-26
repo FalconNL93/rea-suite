@@ -105,8 +105,8 @@ rea-ghidra decomp --project <port>/re/ghidra EBOOT.elf 0x08804000
 
 - **ghidra-allegrex** (kotcrab, Apache-2.0) adds the Allegrex language with the VFPU, a "PSP Executable
   (ELF)" loader with PSP relocations (type A and B), the PSP calling convention, and scripts that import
-  and export PPSSPP `.sym` files. Release v21.4 is the newest with a Ghidra 12.1.4 build; v21.5 and v21.6
-  are for Ghidra 12.2 only. Checked 2026-11-13: the suite's Ghidra 12.1.4 with v21.4 imports a synthetic
+  and export PPSSPP `.sym` files. With Ghidra 12.2 (the pin since 2026-11-26) the suite takes v21.6, its newest; not yet rechecked on
+  12.2 here (component `psp` is not selected on the checking host). Checked 2026-11-13: the suite's Ghidra 12.1.4 with v21.4 imports a synthetic
   PRX and a synthetic static ELF with "Using Loader: PSP Executable (ELF)" and `Allegrex:LE:32:default`.
 - Set the image base to `0x08804000` when importing a PRX (the loader's Options), so addresses match
   PPSSPP's.

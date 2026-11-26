@@ -378,7 +378,7 @@ Mach-O metadata in `triage` uses REA's macOS inspector on macOS and Rizin elsewh
 | `decompile` | Above, plus resumable native pseudocode export, ILSpy C# export or JADX Java export |
 
 Native analysis selects Ghidra explicitly; `--provider kuna` opts into Kuna for ELF and thin
-Mach-O only (no PE, no Windows host). With REA 6.8.0 Kuna cannot answer `--query`; use Ghidra
+Mach-O only (no PE, no Windows host). With REA 6.8.0 Kuna could not answer `--query` (not rechecked with 6.10.1); use Ghidra
 for literal traces. Kuna and Ghidra can report different addresses for the same function. `--query` and
 `--function` are repeatable native selectors; they are literal text/names/addresses, not
 natural-language questions. A function dossier retains pseudocode, assembly, calls and
@@ -940,13 +940,13 @@ absolute paths to extension JARs must follow the preserved module directory.
 | Kaiju (CERT/CC) | Function hashing across binaries, OOAnalyzer C++ class recovery | prebuilt or built (Z3 from its release, as upstream's CI does) |
 | ghidra_psx_ldr | PS-X EXE and PSX GTE support (component `playstation`) | exact-version prebuilt |
 | Emotion Engine: Reloaded | PS2 R5900/MMI/VU0 macro support (component `playstation`) | exact-version prebuilt |
-| GameCube loader | GameCube and Wii DOL, REL, apploader and RAM dumps; the Gekko/Broadway language with paired singles (component `gamecube`; checked by doctor) | built from a pinned commit (no release builds for 12.1.4, and 1.3.1's build needs the old Gradle) |
-| ghidra-allegrex | PSP Allegrex with the VFPU and PSP relocations; REA's PSP profile uses it (component `psp`; checked by doctor) | exact-version prebuilt (v21.4 for 12.1.4) |
+| GameCube loader | GameCube and Wii DOL, REL, apploader and RAM dumps; the Gekko/Broadway language with paired singles (component `gamecube`; checked by doctor) | built from a pinned commit (no release builds for 12.1.4 or 12.2, and 1.3.1's build needs the old Gradle; not yet rebuilt for 12.2) |
+| ghidra-allegrex | PSP Allegrex with the VFPU and PSP relocations; REA's PSP profile uses it (component `psp`; checked by doctor) | exact-version prebuilt (v21.6 for 12.2) |
 | XEXLoaderWV | Load Xbox 360 XEX executables (`rea-suite xbox360`; pinned, checked by doctor) | prebuilt or built |
-| ghidra-xbe | Load original Xbox XBE executables: kernel imports by ordinal, XDK library functions named by its XbSymbolDatabase CLI (`rea-ghidra`, `rea-suite xbox`; checked by doctor) | prebuilt only (no license file upstream; its build fetches its own Ghidra) |
-| Ps3GhidraScripts | PS3 ELF/PRX: import and export tables named by NID, the TOC from the OPDs, LV2 syscalls (component `ps3`; [route](docs/PS3.md)) | built (no 12.1.4 release; `--no-build` skips it; no license file upstream) |
-| ghidra-firmware-utils | Load UEFI images, PCI option ROMs and other firmware formats | prebuilt or built |
-| ghidra-lx-loader | Load LE/LX executables (DOS/4GW and DOS/16 LE, DOS32A, OS/2 LX, VxD) with their objects at their bases and every fixup applied (`rea-ghidra analyze`; REA's open_binary still refuses LE before Ghidra sees it) | built from a pinned commit |
+| ghidra-xbe | Load original Xbox XBE executables: kernel imports by ordinal, XDK library functions named by its XbSymbolDatabase CLI (`rea-ghidra`, `rea-suite xbox`; checked by doctor) | held: no build for Ghidra 12.2 yet ([XBOX-CLASSIC.md](docs/XBOX-CLASSIC.md)); prebuilt only (no license file upstream; its build fetches its own Ghidra) |
+| Ps3GhidraScripts | PS3 ELF/PRX: import and export tables named by NID, the TOC from the OPDs, LV2 syscalls (component `ps3`; [route](docs/PS3.md)) | prebuilt (1.0115 for 12.2) or built; no license file upstream |
+| ghidra-firmware-utils | Load UEFI images, PCI option ROMs and other firmware formats | held: 2026.08.31 does not build with 12.2 (upstream PR #45 fixes it) |
+| ghidra-lx-loader | Load LE/LX executables (DOS/4GW and DOS/16 LE, DOS32A, OS/2 LX, VxD) with their objects at their bases and every fixup applied (`rea-ghidra analyze`; REA's open_binary still refuses LE before Ghidra sees it) | held: the pinned commit does not build with 12.2 (upstream PR #19 fixes it) |
 | ghidra-nativeaot | Recover .NET Native AOT binaries in Ghidra; REA's optional adapter is configured separately | prebuilt or built |
 
 Ghidra extensions only load in the exact Ghidra version they were built for, so
@@ -964,7 +964,7 @@ installed for the GUI and `analyzeHeadless`. An update keeps the previous Ghidra
 
 ```sh
 rea-suite tools update ghidra                   # new Ghidra + extensions
-rea-suite tools use ghidra Ghidra_12.1.4_build  # roll back
+rea-suite tools use ghidra Ghidra_12.1.4_build  # roll back (REA 6.10 needs 12.2)
 rea-suite tools status ghidra                   # which extensions each source provided
 REA_TOOLS_NO_BUILD=1 rea-suite update           # only prebuilt extensions, no source builds
 rea-suite setup --no-build                      # the same for setup and update
@@ -973,10 +973,9 @@ rea-suite setup --no-build                      # the same for setup and update
 Projects opened in a newer Ghidra are upgraded and no longer open in older ones.
 
 Ghidra 12.2 (2026-10-22) needs JDK 25 and saves programs that "may not be usable by an earlier Ghidra
-version" (its WhatsNew.md). The owner's decision (2026-11-13): stay on 12.1.4 until REA pins 12.2 (6.9.0
-still pins 12.1.4) and the Xbox loaders have 12.2 builds (ghidra-xbe and XEXLoaderWV had none on
-2026-11-13; ghidra_psx_ldr 2026.11.08 and Emotion Engine: Reloaded v2.1.39 do), then move every port's
-project at once.
+version" (its WhatsNew.md). The suite moved to it with REA 6.10.1, whose bridge needs 12.2 (the owner,
+2026-11-26). ghidra-xbe has no 12.2 build yet and is held ([XBOX-CLASSIC.md](docs/XBOX-CLASSIC.md));
+Ghidra 12.1.4 stays installed beside 12.2 for it until it has one.
 
 ### Headless Ghidra from the shell
 

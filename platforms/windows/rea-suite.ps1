@@ -172,7 +172,9 @@ function Doctor {
     $xex = uv run --offline --no-sync common\rea_suite\xbox360.py check
     if ($LASTEXITCODE) { Bad 'xexloaderwv' "$xex" } else { Ok 'xexloaderwv' "$xex" }
     $xbe = uv run --offline --no-sync common\rea_suite\xbox.py check
-    if ($LASTEXITCODE) { Bad 'ghidra-xbe' "$xbe" } else { Ok 'ghidra-xbe' "$xbe" }
+    # 2: held in tools.yml until a build for this Ghidra exists
+    if ($LASTEXITCODE -eq 2) { Write-Host ('  info  {0,-18} {1}' -f 'ghidra-xbe', "$xbe") -ForegroundColor Yellow }
+    elseif ($LASTEXITCODE) { Bad 'ghidra-xbe' "$xbe" } else { Ok 'ghidra-xbe' "$xbe" }
     $selected = Components selected
     foreach ($console in 'gamecube', 'psp') {
         if ($selected -notcontains $console) { continue }

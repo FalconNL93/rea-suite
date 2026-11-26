@@ -67,7 +67,11 @@ rea-ghidra decomp MAIN.EXE 0x... 0x... --project <port>/re/ghidra
 ```
 
 - The suite's `lxloader` (yetmorecode/ghidra-lx-loader, pinned in `common/tools.yml`) loads the LE
-  whole, with every fixup applied and Watcom's register calling convention.
+  whole, with every fixup applied and Watcom's register calling convention. **Held since 2026-11-26**:
+  its pinned commit does not build with Ghidra 12.2; it returns with upstream PR #19. Meanwhile run
+  these commands with `GHIDRA_INSTALL_DIR=<suite>/tools/ghidra/Ghidra_12.1.4_build` (the previous
+  Ghidra, kept, with the loader) and a project 12.2 has not saved, or import the flat image from
+  `rea-suite le dump-image`.
 - Keep the port's own project (`--project`) so its names survive a reanalysis.
 - The function list feeds the recompiler as seeds.
 - There is no Watcom FunctionID database in Ghidra or in the suite. The C runtime (cstrt386, the

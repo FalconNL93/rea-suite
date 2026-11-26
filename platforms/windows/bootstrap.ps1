@@ -25,7 +25,7 @@ $ProgressPreference = 'SilentlyContinue' # Invoke-WebRequest is very slow with p
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $Root
 
-$JdkMajor = 21          # REA verifies Ghidra 12.1 on JDK 21 (rea-tools rea-pins)
+$JdkMajor = 25          # REA verifies Ghidra 12.2 on JDK 25 (rea-tools rea-pins)
 $DotnetChannel = '10.0' # LTS; ilspycmd
 $Runtime = "$Root\.runtime"
 New-Item -ItemType Directory -Force "$Runtime\bin", "$Runtime\cache" | Out-Null

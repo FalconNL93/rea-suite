@@ -164,7 +164,8 @@ its SELF through RPCS3.
   Java relocation handler is written for Ghidra 9.2 and was not built. ps3-cell-re-tools'
   `spu-sleigh` generates a lane-correct model on top of it. ps3recomp's `spu_disasm.py` disassembles
   SPU code without Ghidra.
-- REA does not open a PS3 ELF as a PS3 program (its PowerPC lane is ELF32); use `rea-ghidra`.
+- REA does not open a PS3 ELF as a PS3 program (its PowerPC lane is ELF32; REA 6.10.1 answers
+  `capability_unavailable` for a synthetic one, 2026-11-26); use `rea-ghidra`.
 
 *Feeds:* names and function boundaries for the recompiler, the map of each unit a change lives in.
 

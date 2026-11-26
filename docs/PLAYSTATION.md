@@ -129,13 +129,13 @@ rea-suite playstation lba-table --disc work/game-src/game.cue --list > work/game
 ## What the communities use, and what the suite has
 
 Checked 2026-11-12 against the upstream repositories and release pages linked. The Ghidra pin is
-12.1.4 (`common/tools.yml`, the version REA verifies).
+12.2 since 2026-11-26 (`common/tools.yml`, the version REA 6.10 verifies).
 
 | Tool | Used for | In the suite |
 |---|---|---|
-| [ghidra_psx_ldr](https://github.com/lab313ru/ghidra_psx_ldr) | PS-X EXE, GTE, overlays, PsyQ signatures | yes. Its newest release (2026.11.08) is built for Ghidra 12.2 only; the suite takes 2026.10.03, the newest with a 12.1.4 build |
+| [ghidra_psx_ldr](https://github.com/lab313ru/ghidra_psx_ldr) | PS-X EXE, GTE, overlays, PsyQ signatures | yes, 2026.11.08 (its Ghidra 12.2 build) |
 | [psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures) | PsyQ library signatures by SDK version | yes, inside the loader's release |
-| [ghidra-emotionengine-reloaded](https://github.com/chaoticgd/ghidra-emotionengine-reloaded) | R5900, MMI, VU0 macro, STABS, PCSX2 savestates | yes, v2.1.39 (12.1.4 build) |
+| [ghidra-emotionengine-reloaded](https://github.com/chaoticgd/ghidra-emotionengine-reloaded) | R5900, MMI, VU0 macro, STABS, PCSX2 savestates | yes, v2.1.39 (12.2 build) |
 | ghidra-ps2sdk (abelbriggs1) | PS2 SDK library analyzer and type databases on top of EE Reloaded | **no**: its GitHub repository answers 404 (2026-11-12); no fork or mirror found (2026-11-15) |
 | [sce-symbol-scanner](https://github.com/LostTemplarRH/sce-symbol-scanner) | names Sony PS2 SDK functions in an EE ELF by their bytes, from a database built from Sony's own libraries (`symboldb.jar scan <elf>`, JRE 21+); a Ghidra plugin is work in progress | no: no license file, and its database is derived from Sony's libraries; one release, v0.0.1 (2026-04-20, checked 2026-11-15). A port runs it by hand; see [PS2.md](PS2.md) step 3 |
 | [vud](https://codeberg.org/mmu/vud) | finds VIF MPG uploads in an ELF or memory dump and disassembles the VU microprograms (VU0/VU1 guessed per block) | no: MIT, Rust, no release or tag yet (newest commit 2026-11-08, checked 2026-11-15); a source build. Fallback: `dvp-objdump` from [ps2toolchain-dvp](https://github.com/ps2dev/ps2toolchain-dvp) (binutils for the `dvp` target, source build) |
@@ -158,7 +158,7 @@ Checked 2026-11-12 against the upstream repositories and release pages linked. T
 
 ## REA
 
-REA **6.8.0** had no verified PS-X EXE or PS2 EE profile. The installed REA 6.9.0 (since 2026-11-12) pins Ghidra 12.1.4 and ships a `GhidraMipsProfile.js`; whether it opens these formats has not been checked yet. Its generic MIPS policy rejects
+REA does not open these formats: with REA 6.10.1 (2026-11-26) a synthetic PS-X EXE answers "unsupported binary format" and a synthetic R5900 ELF `capability_unavailable` (6.8.0 had no verified profile for either). Its generic MIPS policy rejects
 R5900 machine variants. The `playstation` command uses Ghidra directly; it does not add MCP tools or
 make `rea-suite analyze` support these formats. Track [REA #6746](https://github.com/morluto/rea/issues/6746).
 
