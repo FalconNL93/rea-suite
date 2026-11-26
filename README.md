@@ -421,7 +421,7 @@ Faults found in REA's own tools, with their workarounds, are in
 - Keep original bytes, hashes, tool versions/settings and raw evidence. Treat names/types
   inferred by a decompiler as hypotheses; check callers, instructions and runtime behavior.
 - Preserve hand-written names/comments/types. REA
-  [snapshots cache exact answers, not provider databases](https://github.com/morluto/rea/blob/main/docs/cli.md#save-and-reuse-analysis-snapshots).
+  [snapshots cache exact answers, not provider databases](https://github.com/morluto/rea/blob/main/docs/getting-started/cli.md#save-and-reuse-analysis-snapshots).
   This command creates research workspaces; it does not attach to an existing `.gpr`/Cutter
   database or import its annotations. For that, Ghidra's
   [headless `-process`, `-noanalysis`, `-readOnly` workflow](https://github.com/NationalSecurityAgency/ghidra/blob/master/Ghidra/RuntimeScripts/support/analyzeHeadlessREADME.md)
