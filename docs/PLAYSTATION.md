@@ -158,7 +158,7 @@ Checked 2026-11-12 against the upstream repositories and release pages linked. T
 
 ## REA
 
-Installed REA **6.8.0** has no verified PS-X EXE or PS2 EE profile. REA 6.9.0 was published on 2026-11-12 (npm `rea-agents`); it still pins Ghidra 12.1.4 and ships a `GhidraMipsProfile.js`. Whether it opens these formats is checked after `rea-suite update` moves to it, not here. Its generic MIPS policy rejects
+REA **6.8.0** had no verified PS-X EXE or PS2 EE profile. The installed REA 6.9.0 (since 2026-11-12) pins Ghidra 12.1.4 and ships a `GhidraMipsProfile.js`; whether it opens these formats has not been checked yet. Its generic MIPS policy rejects
 R5900 machine variants. The `playstation` command uses Ghidra directly; it does not add MCP tools or
 make `rea-suite analyze` support these formats. Track [REA #6746](https://github.com/morluto/rea/issues/6746).
 
