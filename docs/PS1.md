@@ -159,8 +159,9 @@ What a recompilation of a PS1 executable needs, whichever recompiler is used:
   API edge (`libgpu`, `libcd`, `libspu`) so the hardware is never reached; the signatures of step 3
   name that edge.
 - **Seek timing**: libcd's `CdControl` gives a completion that arrives while it runs to the old
-  sync callback, so complete a seek in real-hardware time (Beetle: at least 20000 cycles), never scaled
-  by a fast disc speed (duke-nukem-ttk `docs/research/2026-11-25-music-after-continue.md`, a run pending).
+  sync callback, so a near seek takes at least Beetle's 20000 cycles, kept out of a fast disc speed's
+  division; the paused drive's restart may still scale, so loading stays fast (Time to Kill #150, reproduced
+  8 of 8, 2026-11-26).
 - **Recompilers**: [psxrecomp](https://github.com/RetroPortingToolKit/psxrecomp) (to C, PolyForm Noncommercial;
   alpha releases with a Windows CLI since v0.3.x, 2026-11) and [RecompOne](https://github.com/BlackLabelHQ/RecompOne)
   (to C#, MIT; source only). Both are taken by a port as its own dependency; the suite does not build them. What each solves and how (overlays
