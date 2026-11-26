@@ -1,89 +1,91 @@
-# Gamevoorbeelden: kopiëren en uitvoeren
+# Game recipes: copy and run
 
-Paden gecontroleerd op de Mac op 31 oktober 2026. Op Linux/WSL (3 november 2026, met `--plan`)
-staan CoD1 in `~/Games/cod1/game-stock/` en R6BO in `~/Games/Rainbow Six Black Ops/`; ETLegacy
-staat daar niet. Games worden niet gestart.
-Resultaten komen in `~/rea-notes/`. Begin met één voorbeeld.
+Paths checked on Linux/WSL on 2026-11-26 with `--plan`: CoD1 is in `~/Games/cod1/game-stock/` and
+Rainbow Six Black Ops in `~/Games/Rainbow Six Black Ops/`. ETLegacy (examples 8 and 9) is on the Mac
+only, in `~/Games/ETLegacy/app/` (checked there on 2026-10-31). The games are never started.
+Results go to `~/rea-notes/`. Start with one example.
 
-## 1. CoD1: snel kijken wat erin zit
+## 1. CoD1: a quick look at what is inside
 
-Metadata en strings, zonder uitgebreide Ghidra-analyse.
-
-```sh
-rea-suite analyze ~/Dev/Games/cod1/game/mp/CoDMP.exe --project ~/rea-notes/cod1 --preset triage
-```
-
-## 2. CoD1: beginnen bij de serverlijst
-
-Zoek letterlijk `getservers` en volg verwijzingen naar code. Een startpunt voor een eigen browser.
+Metadata and strings, without a full Ghidra analysis.
 
 ```sh
-rea-suite analyze ~/Dev/Games/cod1/game/mp/CoDMP.exe --project ~/rea-notes/cod1 --query getservers
+rea-suite analyze ~/Games/cod1/game-stock/CoDMP.exe --project ~/rea-notes/cod1 --preset triage
 ```
 
-## 3. CoD1: opgeslagen resultaten doorzoeken
+## 2. CoD1: start at the server list
 
-Na voorbeeld 2. Start geen decompiler en werkt zonder AI.
+Search for the literal `getservers` and follow its references into code. A starting point for a
+server browser of your own.
+
+```sh
+rea-suite analyze ~/Games/cod1/game-stock/CoDMP.exe --project ~/rea-notes/cod1 --query getservers
+```
+
+## 3. CoD1: search the saved results
+
+After example 2. Starts no decompiler and needs no AI.
 
 ```sh
 rea-suite analyze --project ~/rea-notes/cod1 --search getservers
 ```
 
-## 4. CoD1: de UI-module bekijken
+## 4. CoD1: the UI module
 
-Voeg de echte UI-DLL toe aan hetzelfde project. Exporteert maximaal 50 functies per run.
-
-```sh
-rea-suite analyze ~/Dev/Games/cod1/game/mp/Main/ui_mp_x86.dll --project ~/rea-notes/cod1 --preset decompile --max-functions 50
-```
-
-## 5. Rainbow Six Black Ops: eerst het plan
-
-Controleer de game en DirectDraw-wrapper samen. Voert nog geen analysetool uit.
+Add the UI DLL to the same project. Exports at most 50 functions per run.
 
 ```sh
-rea-suite analyze ~/Dev/Games/r6bo/game/R6BO.exe ~/Dev/Games/r6bo/game/ddraw.dll --project ~/rea-notes/r6bo --plan
+rea-suite analyze ~/Games/cod1/game-stock/main/ui_mp_x86.dll --project ~/rea-notes/cod1 --preset decompile --max-functions 50
 ```
 
-## 6. Rainbow Six Black Ops: klein beginnen met decompileren
+## 5. Rainbow Six Black Ops: the plan first
 
-Exporteert de eerste 20 functies op adresvolgorde; gebruik `--function` voor een gerichte
-functie. Open daarna `~/rea-notes/r6bo/REPORT.md` in je IDE.
+Check the game and its DirectDraw wrapper together. Runs no analysis tool yet.
 
 ```sh
-rea-suite analyze ~/Dev/Games/r6bo/game/R6BO.exe --project ~/rea-notes/r6bo --preset decompile --max-functions 20
+rea-suite analyze ~/Games/"Rainbow Six Black Ops"/R6BO.exe ~/Games/"Rainbow Six Black Ops"/ddraw.dll --project ~/rea-notes/r6bo --plan
 ```
 
-## 7. Rainbow Six Black Ops: audiobestanden toevoegen
+## 6. Rainbow Six Black Ops: start small with decompiling
 
-Meerdere bestanden, hetzelfde bestaande project. Eerst alleen snelle inspectie.
+Exports the first 20 functions in address order; use `--function` for one function. Then open
+`~/rea-notes/r6bo/REPORT.md` in your editor.
 
 ```sh
-rea-suite analyze ~/Dev/Games/r6bo/game/dsound.dll ~/Dev/Games/r6bo/game/eax.dll --project ~/rea-notes/r6bo --preset triage
+rea-suite analyze ~/Games/"Rainbow Six Black Ops"/R6BO.exe --project ~/rea-notes/r6bo --preset decompile --max-functions 20
 ```
 
-## 8. ETLegacy: de dedicated server inspecteren
+## 7. Rainbow Six Black Ops: add the audio libraries
 
-De macOS-binary heeft geen `.exe`-extensie; herkenning gaat via de inhoud.
+Several files, the same project. A quick inspection first.
+
+```sh
+rea-suite analyze ~/Games/"Rainbow Six Black Ops"/dsound.dll ~/Games/"Rainbow Six Black Ops"/eax.dll --project ~/rea-notes/r6bo --preset triage
+```
+
+## 8. ETLegacy: inspect the dedicated server (Mac)
+
+The macOS binary has no `.exe` extension; the format is recognized from its contents.
 
 ```sh
 rea-suite analyze ~/Games/ETLegacy/app/etlded --project ~/rea-notes/etlegacy --preset triage
 ```
 
-## 9. ETLegacy: alleen de renderer onderzoeken
+## 9. ETLegacy: only the renderer (Mac)
 
-Een apart onderdeel onderzoeken, met een kleine pseudocode-export.
+One part on its own, with a small pseudocode export.
 
 ```sh
 rea-suite analyze ~/Games/ETLegacy/app/librenderer_opengl1_mac --project ~/rea-notes/etlegacy-renderer --preset decompile --max-functions 10
 ```
 
-## Onthouden
+## Remember
 
-- **Verdergaan:** herhaal hetzelfde commando; de export gaat verder waar mogelijk.
-- **Een functie uitdiepen:** gebruik `--function` met de exacte naam of het adres uit jouw resultaat.
-- **Geen treffer:** probeer een andere string; zoekwoorden zijn startpunten, geen bewezen gedrag.
-- **Een patch bouwen:** doe dat in je eigen code. Controleer assembly, aanroepconventie en runtimegedrag.
-- **CoD3:** de aanwezige `.xex`-bestanden vallen buiten de automatische formaten van deze eerste versie.
+- **Continue:** run the same command again; the export resumes where it can.
+- **Look deeper at a function:** use `--function` with the exact name or address from your result.
+- **No match:** try another string; search terms are starting points, not proven behavior.
+- **Build a patch:** do that in your own code. Check the assembly, the calling convention and the
+  behavior at run time.
+- **CoD3:** its `.xex` files are outside the formats this command recognizes.
 
-Meer opties: `rea-suite analyze --help`. Achtergrond en bronnen: [README](../README.md#offline-analysis-projects).
+More options: `rea-suite analyze --help`. Background and sources: [README](../README.md#offline-analysis-projects).
