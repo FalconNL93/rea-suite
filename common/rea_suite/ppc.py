@@ -33,17 +33,22 @@ class Image:
     def u32(self, address: int) -> int:
         offset = address - self.base
         if not 0 <= offset <= len(self.data) - 4:
-            raise ValueError(f"0x{address:08x} is outside the image")
+            end = self.base + len(self.data)
+            raise ValueError(
+                f"0x{address:08x} is outside the image (0x{self.base:08x}-0x{end:08x})"
+            )
         return struct.unpack_from(">I", self.data, offset)[0]
 
     def code(self) -> list[tuple[int, int]]:
-        """Executable ranges (start index, end index in words); the whole image without sections."""
+        """Executable ranges (start index, end index in words), cut to the image; the whole image
+        without sections."""
+        last = len(self.data) // 4
         ranges = [
-            ((a - self.base) // 4, (a - self.base + s) // 4)
+            (max(0, (a - self.base) // 4), min(last, (a - self.base + s) // 4))
             for name, (a, s) in self.sections.items()
             if name in (".text", ".init") or name.startswith(".text")
         ]
-        return ranges or [(0, len(self.data) // 4)]
+        return [(lo, hi) for lo, hi in ranges if lo < hi] if ranges else [(0, last)]
 
 
 def pe_sections(data: bytes) -> tuple[int, int, dict[str, tuple[int, int, int, int]]]:
@@ -116,8 +121,10 @@ def load(data: bytes, base: int | None = None) -> Image:
             start, size = (rva, vsize) if loaded else (raw, min(vsize, raw_size))
             chunk = data[start : start + size]
             memory[rva : rva + len(chunk)] = chunk
-        found = {name: (image_base + rva, vsize) for name, (rva, vsize, _, _) in sections.items()}
-        return Image(bytes(memory), base or image_base, found, source if source == "xex" else "pe")
+        # A --base moves the sections with it: their addresses are the base plus their RVAs.
+        base = image_base if base is None else base
+        found = {name: (base + rva, vsize) for name, (rva, vsize, _, _) in sections.items()}
+        return Image(bytes(memory), base, found, source if source == "xex" else "pe")
     return Image(data, DEFAULT_BASE if base is None else base, {}, source)
 
 

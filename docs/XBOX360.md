@@ -61,7 +61,7 @@ Without Ghidra, on an XEX, its extracted image or a raw dump (`--base`, default 
 | Command | Gives |
 | --- | --- |
 | `info <xex>` | the XEX2 headers as JSON: format, execution info, libraries, resources, security info |
-| `extract <xex> -o image.bin` | the decrypted (retail or devkit key) image as loaded; basic compression only |
+| `extract <xex> -o image.bin` | the decrypted (retail or devkit key) image as loaded, the XEX's base written into its PE header (the header keeps the linker's, such as 0x400000); basic compression only |
 | `imports <xex>` | import thunks with their names (Xenia's export tables, `common/rea_suite/data/`) |
 | `icon <xex> -o title.png\|.ico` | the dashboard title image from the title's XDBF resource |
 | `pdata <image> [address...]` | the `.pdata` function table, or the functions containing the addresses |

@@ -243,11 +243,26 @@ def image(data: bytes) -> tuple[dict, bytes, str]:
             (name, _aes(_aes(key, wrapped, False), payload, True))
             for name, key in (("retail", RETAIL_KEY), ("devkit", DEVKIT_KEY))
         ]
+    base = info["headers"].get("IMAGE_BASE_ADDRESS")
     for name, plain in candidates:
         result = expand(r, int(ffi["offset"], 16), ffi["compression"], plain, size)
         if result[:2] == b"MZ":
-            return info, result, name
+            return info, at_base(result, int(base["value"], 16)) if base else result, name
     raise XexError("no PE image after decryption (retail and devkit keys tried)")
+
+
+def at_base(img: bytes, base: int) -> bytes:
+    """The image with the XEX's base in its PE header. The header keeps the linker's base
+    (0x400000 in Call of Duty 2), but the XEX header says where it loads, so an extracted image
+    then names its own base to readers of the PE alone (ours, Ghidra's PE loader)."""
+    if len(img) < 0x40:
+        return img
+    pe = struct.unpack_from("<I", img, 0x3C)[0]
+    if pe + 56 > len(img) or img[pe : pe + 4] != b"PE\0\0":
+        return img
+    out = bytearray(img)
+    struct.pack_into("<I", out, pe + 52, base)
+    return bytes(out)
 
 
 def expand(r: Reader, ffi: int, compression: int, data: bytes, size: int) -> bytes:

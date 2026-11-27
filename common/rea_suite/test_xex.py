@@ -45,10 +45,10 @@ def aes(key: bytes, data: bytes, cbc: bool) -> bytes:
     return cipher.update(data) + cipher.finalize()
 
 
-def make_xex(compression: int = 1, encrypted: bool = True) -> bytes:
+def make_xex(compression: int = 1, encrypted: bool = True, img: bytes | None = None) -> bytes:
     """An XEX2 with basic compression (stored bytes, then zeros), retail-key encryption, one
-    import library, execution info and the title's XDBF resource."""
-    img = memory_image()
+    import library, execution info and the title's XDBF resource; `img` replaces the image."""
+    img = memory_image() if img is None else img.ljust(IMAGE_SIZE, b"\0")
     stored = 0x3200  # the rest of the image is zeros
     payload = img[:stored]
     session = bytes(range(16))
@@ -152,6 +152,17 @@ def memory_layout(file_image: bytes) -> bytes:
     return bytes(out)
 
 
+LINKER_BASE = 0x400000
+
+
+def relinked(data: bytes) -> bytes:
+    """The PE with the linker's base in its header, as an XEX's image has: the XEX header, not
+    the PE header, says where it loads."""
+    out = bytearray(data)
+    struct.pack_into("<I", out, struct.unpack_from("<I", out, 0x3C)[0] + 52, LINKER_BASE)
+    return bytes(out)
+
+
 class PowerPcTests(unittest.TestCase):
     def setUp(self):
         self.img = ppc.load(pe())
@@ -193,6 +204,25 @@ class PowerPcTests(unittest.TestCase):
         fixed = ppc.loaded_headers(dump)
         self.assertFalse(ppc.memory_layout(fixed))
         self.assertEqual(ppc.load(fixed).data[0x1000:], self.img.data[0x1000:])
+
+    def test_an_extracted_image_is_read_at_the_xex_base_without_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.xex").write_bytes(make_xex(img=relinked(memory_layout(pe()))))
+            out = io.StringIO()
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(out):
+                xbox360.main(["--caller-cwd", tmp, "extract", "a.xex", "-o", "a.bin"])
+                xbox360.main(["--caller-cwd", tmp, "disasm", "a.bin", hex(BASE + TEXT), "1"])
+                xbox360.main(["--caller-cwd", tmp, "disasm", "a.xex", hex(BASE + TEXT), "1"])
+            self.assertEqual(ppc.load(Path(tmp, "a.bin").read_bytes()).base, BASE)
+            self.assertEqual(out.getvalue().count("mflr r12"), 2)
+
+    def test_callers_with_a_base_other_than_the_headers_stay_in_the_image(self):
+        img = ppc.load(relinked(memory_layout(pe())), BASE)
+        self.assertEqual(img.sections[".text"][0], BASE + TEXT)
+        leaf = BASE + TEXT + 0x20 * CALLERS
+        self.assertEqual(len(ppc.callers(img, [leaf])), CALLERS)
+        far = ppc.Image(bytes(0x100), BASE, {".text": (BASE - 0x100000, 0x200000)})
+        self.assertEqual(ppc.callers(far, [BASE]), [])
 
     def test_rtti_follows_descriptor_locator_and_vtable(self):
         data = bytearray(0x200)
