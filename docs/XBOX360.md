@@ -122,6 +122,37 @@ languages of 145 strings, 4 pictures and the title image, no cross-check differe
 string property's size as 2 where the XLAST says 0. Code: `common/rea_suite/xdbf.py` (the container),
 `spa.py` (one parser per section, the XLAST), `spa_out.py` (one writer per format).
 
+## A game's data: zones, rawfiles, textures and menus
+
+Infinity Ward's engine on the Xbox 360 ships its data in `.ff` fast files (zones). The suite reads them
+without the game, through a layout table per game (`iwzone.LAYOUTS`, `iwmenus.LAYOUTS`; `cod2` is the
+one checked):
+
+```sh
+rea-suite xbox360 zone info     common.ff                     # strings, assets by type, counts
+rea-suite xbox360 zone rawfiles snd.ff -o raw/                # scripts, configs, rumble, as stored
+rea-suite xbox360 zone images   mp_ui.ff -o img/ --name xenon # 2D images as PNG (base level)
+rea-suite xbox360 zone menus    mp_ui.ff -o menus/            # compiled menus as .menu-like text
+rea-suite xbox360 texture blob.bin -o t.png --fetch <48 hex digits> [--fetch-order le]
+rea-suite xbox360 texture blob.bin -o t.png --format dxt5 --width 128 --height 64 --tiled --endian 8in16
+```
+
+| What | How it is read |
+| --- | --- |
+| The .ff | `{version, unpacked size, ...}` then a zlib stream from byte 20 (CoD2: version 0x68); an unpacked zone is read as it is |
+| The zone | `{string count, -1, extra count, -1, asset count, -1}`, the string pointers (-1 each), the strings, an optional second list (bone and tag names), the asset list `{type, -1}`, then the assets depth first. A `char*` is a 1-based index into the string table; -1 means "follows here". Where the asset list does not parse (a header the reader does not know), `info` says so and the scans below still work |
+| Rawfiles | a scan for `{name index, length, -1}` followed by the text and a NUL |
+| Images | a record ending in its name index, the pixels after it, then a trailer holding the D3D texture header, whose texture fetch constant (six dwords; little-endian in CoD2's zones) gives format, size, tiling, pitch, endian swap and swizzle |
+| Textures (`xenos.py`) | untile with `XGAddress2DTiledOffset`, swap (8in16, 8in32, 16in32), decode DXT1, DXT2/3, DXT4/5, DXN, 8, 8_8, 5_6_5, 1_5_5_5, 4_4_4_4, 8_8_8_8; base level only |
+| Menus (`iwmenus.py`) | the menu list (a string ending in `menus.txt`, a count, -1 pointers), each `menuDef` and its `itemDef`s with list box, edit field and multi data and key handlers; inline materials skipped by finding the next struct; materials loaded earlier named by an estimate, printed as a guess |
+
+Checked on Call of Duty 2 (2026-11-27): every image of its common, mp_common, ui and mp_ui zones (771)
+decodes, and three of them equal the PC release's own textures pixel for pixel (DXT1 512x512, DXT5
+128x64, tiled); all 69 MP and 33 SP menus decode, with the struct offsets the PC release's menu keyword
+tables write; every rawfile of its sound zones reads. Another game gets its own layout entries, checked
+the same way before it is trusted. Names from the zone are made safe for paths (no `..`, no absolute
+paths) and for printing (`text.printable`).
+
 ## 3. Ghidra
 
 `rea-suite xbox360` runs the suite's Ghidra headless on an XEX (by its `XEX2` magic, through the
@@ -242,8 +273,9 @@ The recompiled-games list (2026-11-12) has two more CoD3 ports, and the CoD3 por
 ## Tests
 
 `uv run --no-sync python -m unittest rea_suite.test_xex rea_suite.test_xbox360 rea_suite.test_spa
-rea_suite.test_containers` in `common/` (synthetic samples; `test_containers` builds .zar files and
-XGD1/2/3 disc images); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info` on a real game,
+rea_suite.test_containers rea_suite.test_xenos rea_suite.test_iwzone` in `common/` (synthetic samples;
+`test_containers` builds .zar files and XGD1/2/3 disc images, `test_iwzone` zones, images and menus to
+CoD2's layout, `test_xenos` tiled textures); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info` on a real game,
 read-only. Opt-in with Ghidra: `REA_XBOX360_INTEGRATION=1` (a synthetic PE) and
 `REA_XBOX360_SAMPLE=<file>` with `REA_XBOX360_ADDRESS=<hex>` (a real executable, read-only).
 XEXLoaderWV is pinned in `common/tools.yml`; `rea-suite tools reinstall ghidra` puts it back when doctor

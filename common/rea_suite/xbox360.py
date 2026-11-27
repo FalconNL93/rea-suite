@@ -35,6 +35,21 @@ Without Ghidra, on an XEX, its extracted PE image, or a raw memory dump (--base)
   rea-suite xbox360 rtti    <image> <Class>...        MSVC type descriptor, locators, vtables
   rea-suite xbox360 helpers <image>                   save/restore helpers (XenonRecomp keys)
   rea-suite xbox360 disasm  <image> <address> [count] Capstone; undecoded words are marked
+
+Textures and the zones (.ff fast files) of Infinity Ward's engine, without the game:
+
+  rea-suite xbox360 texture <file> -o OUT.png (--fetch HEX [--fetch-order be|le] |
+                            --format F --width W --height H [--tiled] [--endian E]) [--offset N]
+                                                      a Xenos texture's base level: untiled, swapped,
+                                                      decoded (DXT1/3/5, DXN, 8, 8_8, 565, 8888, ...)
+  rea-suite xbox360 zone info     <zone> [--layout L]          header, strings, assets by type
+  rea-suite xbox360 zone rawfiles <zone> -o DIR [--layout L]   scripts, configs, rumble: as stored
+  rea-suite xbox360 zone images   <zone> -o DIR [--name TEXT]  every 2D image as PNG (base level)
+  rea-suite xbox360 zone menus    <zone> -o DIR [--layout L]   compiled menus as .menu-like text
+
+<zone> is a .ff or the zone unpacked from one; --layout names the game (default cod2; the record
+layouts are in iwzone.LAYOUTS and iwmenus.LAYOUTS). A zone's text and names come from the target:
+they are data, printed escaped.
 """
 
 from __future__ import annotations
@@ -49,7 +64,20 @@ import sys
 import tempfile
 from pathlib import Path
 
-from rea_suite import containers, ghidra_headless, ppc, spa, spa_out, xdvdfs, xex, zar
+from rea_suite import (
+    containers,
+    ghidra_headless,
+    iwmenus,
+    iwzone,
+    ppc,
+    spa,
+    spa_out,
+    xdvdfs,
+    xenos,
+    xex,
+    zar,
+)
+from rea_suite.text import printable
 
 # XEXLoaderWV's own choice; Ghidra's PE opinions know only little-endian PowerPC (0x01f0/0x01f1).
 LANGUAGE = "PowerPC:BE:64:A2ALT-32addr"
@@ -614,6 +642,98 @@ def disc(args: argparse.Namespace) -> int:
         game.close()
 
 
+def texture(args: argparse.Namespace) -> int:
+    data = (args.caller_cwd / args.file).read_bytes()[args.offset :]
+    if args.fetch:
+        raw = bytes.fromhex(args.fetch.replace(" ", ""))
+        f = xenos.FetchConstant.from_bytes(raw, args.fetch_order)
+        fmt, width, height, endian, tiled, pitch, swizzle = (
+            f.format,
+            f.width,
+            f.height,
+            f.endian,
+            f.tiled,
+            f.pitch,
+            f.swizzle,
+        )
+    else:
+        if not (args.format and args.width and args.height):
+            raise ValueError("give --fetch, or --format, --width and --height")
+        fmt, width, height = xenos.format_for(args.format), args.width, args.height
+        endian, tiled, pitch, swizzle = xenos.ENDIAN[args.endian], args.tiled, args.pitch, None
+    rgba = xenos.decode(fmt, width, height, data, endian, tiled, pitch, swizzle)
+    out = args.caller_cwd / args.output
+    out.write_bytes(xenos.png(width, height, rgba))
+    print(f"{out}: {xenos.FORMATS[fmt][0]} {width}x{height}{' tiled' if tiled else ''}")
+    return 0
+
+
+def _safe_path(root: Path, name: str) -> Path:
+    """A target-given name as a path under root: no absolute paths, no .. , no drive letters."""
+    parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".", "..")]
+    parts = ["".join(c if c.isalnum() or c in "_-.+ " else "_" for c in p) for p in parts]
+    path = root.joinpath(*parts) if parts else root / "_unnamed"
+    if root.resolve() not in path.resolve().parents:
+        raise ValueError(f"{printable(name)}: outside the output folder")
+    return path
+
+
+def zone(args: argparse.Namespace) -> int:
+    layout = iwzone.LAYOUTS[args.layout]
+    z = iwzone.open_zone((args.caller_cwd / args.file).resolve(), layout)
+    if args.action == "info":
+        info = {
+            "layout": layout.title,
+            "strings": len(z.strings),
+            "extraStrings": len(z.extra_strings),
+            "assets": {f"{k:#x}": v for k, v in sorted(z.asset_counts().items())}
+            if z.assets_read
+            else "not read: a header this reader does not know",
+            "rawfiles": len(z.rawfiles()),
+            "images": len(z.images()),
+        }
+        emit(args, json.dumps(info, indent=1) + "\n")
+        return 0
+    out = (args.caller_cwd / args.output).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if args.action == "rawfiles":
+        files = z.rawfiles()
+        for f in files:
+            path = _safe_path(out, f.name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(f.data)
+        print(f"{len(files)} rawfiles to {out}")
+    elif args.action == "images":
+        done = 0
+        for im in z.images():
+            if args.name and args.name not in im.name:
+                continue
+            f = im.fetch
+            if f.format not in xenos.FORMATS:
+                print(f"{printable(im.name)}: format {f.format:#x} not decoded", file=sys.stderr)
+                continue
+            path = _safe_path(out, im.name + ".png")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(xenos.png(f.width, f.height, im.rgba()))
+            done += 1
+        print(f"{done} images to {out}")
+    else:
+        mlay = iwmenus.LAYOUTS[args.layout]
+        name, menus, notes, guesses = iwmenus.decode(z, mlay)
+        for k, m in enumerate(menus):
+            title = z.string(m.window["name"]) or f"menu{k}"
+            _safe_path(out, f"{k:02d}_{title}.menu.txt").write_text(
+                iwmenus.render(z, mlay, m, guesses)
+            )
+        summary = [
+            f"menu list {printable(name)}: {len(menus)} menus, {sum(len(m.items) for m in menus)} items"
+        ]
+        summary += [printable(n) for n in notes]
+        (out / "_summary.txt").write_text("\n".join(summary) + "\n")
+        print("\n".join(summary))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="rea-suite xbox360",
@@ -674,8 +794,45 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--sdk", type=Path, help=f"master-sdk checkout (default ${spa_out.SDK_ENV})")
     d = sub.add_parser("disc", help="a game's .zar or disc image: info, list, extract")
     containers.add_actions(d.add_subparsers(dest="action", required=True), "game")
+    t = sub.add_parser("texture", help="a Xenos texture's base level to PNG")
+    t.add_argument("file", type=Path)
+    t.add_argument("-o", "--output", type=Path, required=True, help="the PNG to write")
+    t.add_argument("--offset", type=number, default=0, help="where the texels start in the file")
+    t.add_argument("--fetch", help="the texture fetch constant: 24 bytes as hex")
+    t.add_argument(
+        "--fetch-order", choices=("be", "le"), default="be", help="its dwords' byte order"
+    )
+    t.add_argument(
+        "--format", help=f"without --fetch: {', '.join(sorted(xenos.NAMES))} or a number"
+    )
+    t.add_argument("--width", type=number)
+    t.add_argument("--height", type=number)
+    t.add_argument("--tiled", action="store_true")
+    t.add_argument("--pitch", type=number, help="row pitch in texels (default: the width, aligned)")
+    t.add_argument("--endian", choices=sorted(xenos.ENDIAN), default="none")
+    zp = sub.add_parser("zone", help="a fast file's strings, rawfiles, images and menus")
+    za = zp.add_subparsers(dest="action", required=True)
+    for action, text in (
+        ("info", "header, strings, assets by type"),
+        ("rawfiles", "rawfiles as stored"),
+        ("images", "2D images as PNG"),
+        ("menus", "compiled menus as text"),
+    ):
+        q = za.add_parser(action, help=text)
+        q.add_argument("file", type=Path, help="a .ff or an unpacked zone")
+        q.add_argument("--layout", choices=sorted(iwzone.LAYOUTS), default="cod2")
+        if action == "info":
+            q.add_argument("-o", "--output", type=Path, help="write the JSON here")
+        else:
+            q.add_argument("-o", "--output", type=Path, required=True, help="the folder to write")
+        if action == "images":
+            q.add_argument("--name", help="only the images whose name contains this text")
     args = p.parse_args(argv)
     try:
+        if args.command == "texture":
+            return texture(args)
+        if args.command == "zone":
+            return zone(args)
         if args.command == "disc":
             return disc(args)
         if args.command == "spa":
