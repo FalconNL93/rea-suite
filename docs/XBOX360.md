@@ -70,6 +70,18 @@ Without Ghidra, on an XEX, its extracted image or a raw dump (`--base`, default 
 | `rtti <image> <Class>...` | MSVC RTTI: type descriptor, complete object locators, vtables |
 | `helpers <image>` | the save/restore helpers' first entries, as XenonRecomp's config keys |
 | `disasm <image> <address> [count]` | Capstone disassembly; undecoded words are marked (VMX128) |
+| `patch <base.xex> <patch.xexp> -o image.bin` | a title update's delta patch applied to its base: the new image (and `--header` the new XEX header); checks the base's key against the patch's and every patch block's SHA-1 |
+
+Title updates come as delta patches (`default.xexp`): LZX streams decoded with the base's bytes as a
+reference window. The suite's decoder is `lzx.py`. No permissive LZX implementation with a reference
+window was found to put behind it (2026-11-27): on PyPI, `pymspack` (BSD) binds only libmspack's archive
+API and `cabarchive` (LGPL) reads MSZIP only, and the system's libmspack does not export its `lzxd_*`
+functions. So `lzx.py` is written from Microsoft's [MS-PATCH] description and libmspack's behavior (facts,
+not code), and tested against libmspack's own test cabinets and cabextract (`REA_LZX_CAB_DIR`, opt-in).
+The patch's layout comes from Xenia and XenonRecomp (BSD, MIT; facts). `patch` checks what the format lets it
+check: the image key and each patch block's SHA-1. The XEX page descriptors' SHA-1 chain (each page with the
+next descriptor) is not used: it reproduces for zero pages but not for pages with data, on a base image as
+well as a patched one, so what those hashes cover is still open.
 
 All are `rea-suite xbox360 <command>`. `extract` refuses LZX-compressed XEX files (normal and delta
 compression) with that reason; step 3's `analyze` reads them through XEXLoaderWV.
@@ -273,10 +285,12 @@ The recompiled-games list (2026-11-12) has two more CoD3 ports, and the CoD3 por
 ## Tests
 
 `uv run --no-sync python -m unittest rea_suite.test_xex rea_suite.test_xbox360 rea_suite.test_spa
-rea_suite.test_containers rea_suite.test_xenos rea_suite.test_iwzone` in `common/` (synthetic samples;
+rea_suite.test_containers rea_suite.test_xenos rea_suite.test_iwzone rea_suite.test_lzx rea_suite.test_xexpatch` in `common/` (synthetic samples;
 `test_containers` builds .zar files and XGD1/2/3 disc images, `test_iwzone` zones, images and menus to
 CoD2's layout, `test_xenos` tiled textures); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info` on a real game,
-read-only. Opt-in with Ghidra: `REA_XBOX360_INTEGRATION=1` (a synthetic PE) and
+read-only. `REA_LZX_CAB_DIR=<libmspack>/test/test_files/cabd` checks the LZX decoder against libmspack's
+test cabinets and cabextract; `REA_XBOX360_PATCH_SAMPLE=<base.xex>:<patch.xexp>` applies a real title update.
+Opt-in with Ghidra: `REA_XBOX360_INTEGRATION=1` (a synthetic PE) and
 `REA_XBOX360_SAMPLE=<file>` with `REA_XBOX360_ADDRESS=<hex>` (a real executable, read-only).
 XEXLoaderWV is pinned in `common/tools.yml`; `rea-suite tools reinstall ghidra` puts it back when doctor
 reports it missing. Release 12.2 (its Ghidra 12.2 build) is the pin since 2026-11-26: `rea-suite

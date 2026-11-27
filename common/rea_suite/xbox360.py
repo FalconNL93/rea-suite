@@ -27,6 +27,8 @@ Without Ghidra, on an XEX, its extracted PE image, or a raw memory dump (--base)
   rea-suite xbox360 extract <xex> -o IMAGE            decrypted, decompressed image at its base
   rea-suite xbox360 imports <xex> [-o TSV]            import thunks with their names
   rea-suite xbox360 icon    <xex> -o OUT.png|.ico     the dashboard title image
+  rea-suite xbox360 patch   <base.xex> <patch.xexp> -o IMAGE [--header OUT]
+                                                      a title update's delta patch applied: the new image
   rea-suite xbox360 spa     <xex|spa> [--out DIR] [--format json|declarations] [--lang en-US]
                                                       achievements, strings, images, presence
   rea-suite xbox360 pdata   <image> [address...]      .pdata functions (containing the addresses)
@@ -75,6 +77,7 @@ from rea_suite import (
     xdvdfs,
     xenos,
     xex,
+    xexpatch,
     zar,
 )
 from rea_suite.text import printable
@@ -678,6 +681,18 @@ def _safe_path(root: Path, name: str) -> Path:
     return path
 
 
+def patch(args: argparse.Namespace) -> int:
+    base = (args.caller_cwd / args.base).read_bytes()
+    result = xexpatch.apply(base, (args.caller_cwd / args.patch).read_bytes())
+    (args.caller_cwd / args.output).write_bytes(result.image)
+    if args.header:
+        (args.caller_cwd / args.header).write_bytes(result.header)
+    print(f"version {result.source_version:#x} -> {result.target_version:#x}")
+    for check in result.checks:
+        print(f"  {check}")
+    return 0
+
+
 def zone(args: argparse.Namespace) -> int:
     layout = iwzone.LAYOUTS[args.layout]
     z = iwzone.open_zone((args.caller_cwd / args.file).resolve(), layout)
@@ -810,6 +825,11 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--tiled", action="store_true")
     t.add_argument("--pitch", type=number, help="row pitch in texels (default: the width, aligned)")
     t.add_argument("--endian", choices=sorted(xenos.ENDIAN), default="none")
+    pa = sub.add_parser("patch", help="apply a title update's delta patch (.xexp) to its base XEX")
+    pa.add_argument("base", type=Path, help="the base XEX (uncompressed or basic compression)")
+    pa.add_argument("patch", type=Path, help="the delta patch (.xexp)")
+    pa.add_argument("-o", "--output", type=Path, required=True, help="the patched image")
+    pa.add_argument("--header", type=Path, help="also write the patched XEX header here")
     zp = sub.add_parser("zone", help="a fast file's strings, rawfiles, images and menus")
     za = zp.add_subparsers(dest="action", required=True)
     for action, text in (
@@ -831,6 +851,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "texture":
             return texture(args)
+        if args.command == "patch":
+            return patch(args)
         if args.command == "zone":
             return zone(args)
         if args.command == "disc":
