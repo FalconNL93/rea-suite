@@ -115,6 +115,17 @@ class ZoneReading(unittest.TestCase):
         self.assertFalse(z.assets_read)
         self.assertEqual(z.assets, [])
 
+    def test_second_list_with_null_pointers(self):
+        # Two strings, then a second list of three whose middle pointer is null (no string data).
+        body = be(2, INLINE, 3, INLINE, 1, INLINE) + be(INLINE, INLINE) + b"a\0b\0"
+        body += (
+            be(INLINE, 0, INLINE) + b"tag_origin\0tag_flash\0" + be(0x17, INLINE) + rawfile(1, b"x")
+        )
+        z = iwzone.Zone(body, LAYOUT)
+        self.assertEqual(z.extra_strings, ["tag_origin", "", "tag_flash"])
+        self.assertTrue(z.assets_read)
+        self.assertEqual(z.asset_counts(), {0x17: 1})
+
     def test_short_or_wrong(self):
         with self.assertRaises(ValueError):
             iwzone.Zone(b"\0" * 8, LAYOUT)

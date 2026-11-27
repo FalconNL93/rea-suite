@@ -118,9 +118,14 @@ class Zone:
         self.data_at = o
 
     def _string_list(self, at: int, count: int) -> tuple[list[str], int]:
-        """count pointers (-1, each string follows), then count NUL-terminated strings."""
+        """count pointers, then a NUL-terminated string for each one that is -1 (a null pointer has
+        none and reads as "")."""
+        pointers = [struct.unpack_from(">I", self.d, at + 4 * k)[0] for k in range(count)]
         o, out = at + 4 * count, []
-        for _ in range(count):
+        for p in pointers:
+            if p != INLINE:
+                out.append("")
+                continue
             end = self.d.find(b"\0", o)
             if end < 0:
                 raise ValueError("a string list runs past the end")
