@@ -53,6 +53,24 @@ rea-suite pe info game/Game.exe --imports --exports  # base, relocations, entry,
 - A fixed base without relocations loads where it was linked, which winrt's loader expects.
 - A packer or protector (SafeDisc, SecuROM, SteamStub) stops the route here until it is removed; see
   [WIN9X-WIN16.md](WIN9X-WIN16.md), "Copy protection".
+- **PECompact 2** (CoD2's Steam build, whose stub also loads `steam.dll` and calls `SteamStartup` before the
+  game starts) is undone by running the stub itself to the original entry point, never by unpacking its
+  format by hand. The product is winrt's `wrt::win32::UnpackToEntry` (`win32/pe_unpack.h`), which a port calls
+  on the player's own file at first start; cod2's `tools/re/unpack_pec2.py` (Unicorn) was the prototype, and
+  the two give identical bytes. What made that work:
+  - Answer the stub's imports with hooks at addresses of their own. Keep the hook base off any 32-bit value
+    that occurs in the image (CoD2 has `0x7E000000` as data, so the hooks moved to an odd offset), or a data
+    word looks like a resolved import.
+  - Record the import table from the stub's own writes (a memory-write hook, on from its first
+    `LoadLibraryA`/`GetModuleHandleA`), not by searching the image for hook values: a search finds chance
+    matches.
+  - The stub writes the table more than once. Keep only the runs the code refers to, and drop duplicates and
+    strays.
+  - Zero the stub in the output (for CoD2, all of `.rsrc` after the resources), and zero its extra stores of
+    resolved addresses by their exact values, never by an address range: code bytes such as `8b 88 fc 7f`
+    look like an address.
+  - Answer the Steam calls (`SteamStartup`, `SteamIsAppSubscribed` with the app id, `SteamCleanup`, then
+    `FreeLibrary`) so the stub goes on as if Steam ran. Check the result against a known hash.
 
 *Feeds:* the size of the job, the FunctionID set for step 3.
 
@@ -177,6 +195,12 @@ Short pointers; each port's repository keeps the detail.
   chain exists, and the SDK hooks the chain's present and resize (master-sdk's `sdk/docs/INTEGRATION.md`,
   "Attach"). The factory was made on the render thread before the first tick, so the attach had to come
   at start-up. Remove EOS by master-server's `docs/PORTING-EOS.md`.
+- **Call of Duty 2** (MSVC 7.1, Direct3D 9, IW engine): PECompact 2 above. To find what a menu text field
+  accepts (CoD2's profile name): the item type is in the game's own `menudefinition.h`
+  (`ITEM_TYPE_VALIDFILEFIELD` is 16); find the edit field's key handler by its compare of the item type with
+  the numeric field's (9) next to a digit range (`0x30`/`0x39`). The compare with 16 calls the character
+  filter (CoD2: `A-Z a-z 0-9 _ -`), and the menu file's `maxchars` gives the length. Engine facts (the master,
+  authorize and handshake, the parsers) are on master-server's `docs/ENGINES-IW2.md`.
 - **Max Payne** (paused): SteamStub; a menu that reads keys only through a `WH_KEYBOARD` hook
   (master-server's PORTING.md, "Lessons").
 
