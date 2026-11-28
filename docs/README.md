@@ -25,6 +25,8 @@ From an original game to what a port, a decompilation or a recompilation needs.
 
 - [RE-ATLAS.md](RE-ATLAS.md): the short map of a game's engine every port keeps ahead of need (one page
   per system, the systems ports usually touch).
+- [OLD-ANTICHEAT.md](OLD-ANTICHEAT.md): reading a retired anti-cheat module (its files, how the game loads it,
+  how it protects itself), statically and within strict boundaries.
 
 ## Tools
 
