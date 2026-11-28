@@ -228,6 +228,56 @@ UI, `NetDll_*` sockets, `Xex*` module loading) and note which the runtime alread
 
 *Feeds:* the runtime's work list and the choice of the graphics edge.
 
+## Beside its PC release: an Infinity Ward title (Call of Duty 2)
+
+When the 360 game also shipped on PC from the same engine, the 360 build is an aid to the PC port, not the
+port: it holds the code behind what PC left empty (achievements, rumble, ranks, the party), the console's tuning
+values and its lobby. Call of Duty 2 took this route (games/cod2, cod2#13, 2026-11-27); the findings are in its
+`docs/research/360-vs-pc.md` and `docs/research/re/x360-*.md`. The method, in the order it paid off:
+
+1. **Pair the builds first.** Apply the last title update (`patch`) and compare that image, not the disc's: CoD2's
+   MP title update #3 was linked 90 minutes after PC 1.3, moved the 360 from protocol 115 to PC's 118 and shares
+   PC 1.3's script revision; the disc is seven months older. PE timestamps, the build-path strings
+   (`c:\builds\...`, `e:\trees\...`) and the `protocol` dvar date each build.
+2. **Strings as the first diff.** Every string of six or more characters in each image, as sets: what both hold is
+   the shared engine (CoD2 MP: 56% of the 360's strings are in PC's executable or renderer); what only the 360
+   holds is its Live, party and XNet layer; what only PC holds is what the console cut (the CD-key authorize,
+   pure servers, downloads, the master heartbeat, PunkBuster). Read code only where a set says something.
+3. **The dispatch tables are the index.** An id Tech 3 engine routes by name: script builtins (rows of a name and its
+   handler), client commands (string compares in the game's command dispatcher), menu `uiScript`s, and
+   dvar registrations. Find each table on both sides by one name (`refs` on the string), then walk it; matching rows
+   by name pairs the functions across builds without a single signature.
+4. **A PC stub's code is the 360 row of the same name.** A PC handler that is a bare `ret` and whose 360 handler is
+   not is the code to port (CoD2: `giveachievement`, the whole rumble family, `setplayerteamrank`, `sendranks`).
+   Check the 360 side before assuming there is code: CoD2's `matchend` is a bare `blr` on the 360 too, and
+   `endparty` is not a builtin there at all but a party message.
+5. **Dvar defaults by emulating the registration calls.** A registration loads its name (`lis`/`addi`), default,
+   minimum and maximum into registers (floats from a constant pool) and calls the register function; reading those
+   registers before each call gives every dvar with its default and range (CoD2: 608 MP, 584 SP), the source for
+   the console's tuning (aim assist, stick curves, the graphics preset) and its netcode (`rate`, `cl_maxpackets`,
+   `sv_timeout`). Config rawfiles in the zones (`default*.cfg`) override some of them; read both.
+6. **Data against data.** Zone rawfiles against PC's `.iwd` files byte for byte after line-end normalizing (CoD2:
+   219 of 229 scripts identical; 117 of 117 rumble files); decoded menus against PC's `.menu` files by name; zone
+   images against PC's `.iwi` headers by name and size (about half of CoD2's shared textures are half size per side
+   on the 360: the console's texture budget, not a setting). The SPA's achievement ids against the executable's own
+   name table (CoD2's maps the 13 script names to ids 6..18).
+7. **PC's scripts carry the console.** IW's PC scripts keep the 360 branches (`level.xenon`, from
+   `getcvar("xenonGame")`, which is "" on PC) while PC's executable has no "xenon" string at all; grep the PC
+   archives for them to see which console features the scripts already expect.
+8. **"Present" is not "reachable".** Before calling a feature usable, run `callers` on it in all four images (disc
+   and title update, SP and MP): CoD2's console keystroke wrapper exists and is never called, so no keyboard opens
+   its console; a client command no menu or script sends is dead on both platforms.
+9. **The network side comes from PC.** The 360 never talks to the master or the authorize server; PC's executable
+   and its Linux dedicated server (stripped, the same strings and constants) are the source for that protocol, and
+   the 360 for the party and session layer around the same listen server.
+
+Traps: Ghidra leaves most `lis`/`addi` string references unresolved on 360 code (use `refs`, then `pdata` for the
+function holding them); an address, count or claim from a teammate or a community tool is a lead until it is read
+in the binary (CoD2: a reported squad-command string on PC was not in PC's executable); keep the RE notes as
+addresses, names and hashes, and the 360's files out of git unless the owner names an exception.
+
+*Feeds:* the PC port's stubs filled from the console's code, its tuning values, and the lobby design.
+
 ## 5. Observe the original: Xenia Canary
 
 Xenia Canary is the oracle: its master branch has had no commit since 2026-02-18, while Canary builds

@@ -13,7 +13,7 @@ From an original game to what a port, a decompilation or a recompilation needs.
 - [DOS-GAMES.md](DOS-GAMES.md): a DOS protected-mode game (Watcom, LE, DOS/4GW), with DOSBox-X as the
   oracle.
 - [XBOX-CLASSIC.md](XBOX-CLASSIC.md): an original Xbox game (x86 XBE).
-- [XBOX360.md](XBOX360.md): an Xbox 360 game (PowerPC XEX), with Call of Duty 3's lessons.
+- [XBOX360.md](XBOX360.md): an Xbox 360 game (PowerPC XEX), with Call of Duty 3's lessons and Call of Duty 2's method beside its PC release.
 - [PS1.md](PS1.md): a PlayStation game (R3000A, PS-X EXE and overlays).
 - [PS2.md](PS2.md): a PlayStation 2 game (R5900 EE, IOP modules, VUs).
 - [GAMECUBE-WII.md](GAMECUBE-WII.md): a GameCube or Wii game (PowerPC 750 with paired singles, DOL and
