@@ -68,8 +68,8 @@ test("repairs an outdated JSON registration of the suite launcher and keeps unre
 });
 
 // REA 6.10 calls only an absolute launcher, a runtime and script, or npx/bunx its own, so it refuses the
-// pwsh -File launcher it was just given (issue #49, FalconNL93/rea-suite).
-test("writes a PowerShell launcher with all arguments", { skip: "REA 6.10 refuses it: issue #49" }, async (t) => {
+// pwsh -File launcher it was just given (issue #49, FalconNL93/rea-suite). Still so in 7.0.0 (2026-12-01).
+test("writes a PowerShell launcher with all arguments", { skip: "REA 6.10 and 7.0.0 refuse it: issue #49" }, async (t) => {
   const f = await fixture(t, "json", "cursor");
   f.command.splice(0, f.command.length, "pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\suite\\rea.ps1", "mcp");
   await f.configure();
