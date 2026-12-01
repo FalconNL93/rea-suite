@@ -628,17 +628,18 @@ tools:
 
   # --- Engines that rea drives directly (see `rea doctor`) ---
 
-  # rea's JADX provider (REA_JADX_MCP_JAR). Pinned to the version rea verifies.
+  # rea's JADX provider (REA_JADX_MCP_JAR). Pinned to the version rea verifies
+  # (JADX_RELEASE in android/JadxRelease.js, rea-agents 7.0.0).
   jadx-headless-mcp:
     github: 1013503897/jadx-headless-mcp
-    version: v0.7.1
+    version: v0.8.0
     assets:
       linux: '^jadx-headless-mcp-[\d.]+-all\.jar$'
       macos: '^jadx-headless-mcp-[\d.]+-all\.jar$'
       windows: '^jadx-headless-mcp-[\d.]+-all\.jar$'
 
   # Agent-first decompiler ported from Ghidra (REA_KUNA_COMMAND).
-  # Pinned to the version rea verifies (KUNA_VERIFIED_VERSION, rea-agents 6.10.1); newer releases may work.
+  # Pinned to the version rea verifies (KUNA_VERIFIED_VERSION, rea-agents 7.0.0); newer releases may work.
   kuna:
     github: Noelo-Lab/kuna
     version: v1.1000
