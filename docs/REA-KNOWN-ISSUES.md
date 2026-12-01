@@ -8,6 +8,10 @@ entry against a newer rea-agents before relying on it, and remove it once it is 
 Found with rea-agents 6.8.0 (the latest on npm on 2026-11-06) and the pinned Ghidra, by the Rogue Spear
 port on `R6BO.exe` and `R6BOEditor.exe` (2026-11-05/06).
 
+Rechecked in rea-agents 7.0.0's source (2026-12-01), not by running: items 3, 4, 6, 9a and 15 stand
+(the 8 MiB diagnostic budget, `batch_decompile` and `close_binary` without `document`, the
+`-deleteProject` import, no default decompile deadline); 12 is fixed; the rest were not rechecked.
+
 ## Held with Ghidra 12.2: the XBE loader
 
 REA 6.10 needs Ghidra 12.2 (its bridge does not compile on 12.1), and the suite moved to it on
@@ -111,8 +115,9 @@ loses them.
     survives only in a bundle exported before the close.
 11. **Evidence ids from `execute_rizin_command` are in no bundle.** Record what a Rizin command
     showed in the target's own notes.
-12. **`export_evidence_bundle` overwrites a file of the same name** without asking (also in
-    the work queue, issue [#9](https://git.falcon-net.nl/FalconNL93/rea-suite/issues/9)).
+12. Fixed: `export_evidence_bundle` and `close_binary` refuse an existing file ("exists") unless
+    called with `overwrite: true` (read in rea-agents 6.10.1 and 7.0.0; issue
+    [#9](https://git.falcon-net.nl/FalconNL93/rea-suite/issues/9)).
 13. **`export_evidence_bundle` and `close_binary` refuse a folder that does not exist yet**, and a
     refused `close_binary` leaves the session open.
 14. **Imports are named `<DLL>::<function>`** (`GDI32.DLL::StartDocA`); the bare name answers
