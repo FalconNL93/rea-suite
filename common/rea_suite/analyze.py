@@ -630,9 +630,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if min(args.max_files, args.max_functions, args.limit) < 1:
         p.error("limits must be positive")
-    if args.provider == "kuna" and args.query:
-        # REA 6.8.0 reports capability_unavailable for Kuna literal traces.
-        p.error("--query needs the Ghidra provider; Kuna cannot trace literals in REA 6.8.0")
     project = (args.caller_cwd / args.project).resolve()
     state_path = project / "project.json"
     if (

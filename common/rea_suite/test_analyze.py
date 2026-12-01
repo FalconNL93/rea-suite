@@ -193,14 +193,12 @@ class AnalysisTests(unittest.TestCase):
             self.assertTrue(planned)
             self.assertTrue(all(operation in command for _, command in planned), planned)
 
-    def test_kuna_query_is_rejected_before_analysis(self):
-        with (
-            contextlib.redirect_stderr(io.StringIO()),
-            self.assertRaises(SystemExit),
-            patch.object(analyze, "run_step") as run,
-        ):
-            self.call("game", "--provider", "kuna", "--query", "ServerList")
-        run.assert_not_called()
+    def test_kuna_query_is_planned_as_a_kuna_trace(self):
+        # REA 6.8.0 refused Kuna literal traces; 7.0.0 answers them (checked 2026-12-01).
+        args = analyze.parser().parse_args(["--provider", "kuna", "--query", "ServerList"])
+        planned = dict(analyze.steps(self.binary, "native", args, self.project))
+        self.assertIn("--query=ServerList", planned["trace"])
+        self.assertIn("kuna", planned["trace"])
 
     def test_directory_report_links_no_missing_triage(self):
         app = self.root / "app"

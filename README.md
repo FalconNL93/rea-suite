@@ -377,9 +377,10 @@ Mach-O metadata in `triage` uses REA's macOS inspector on macOS and Rizin elsewh
 | `analyze` (default) | REA native overview, managed member metadata, archive metadata or JavaScript application analysis |
 | `decompile` | Above, plus resumable native pseudocode export, ILSpy C# export or JADX Java export |
 
-Native analysis selects Ghidra explicitly; `--provider kuna` opts into Kuna for ELF and thin
-Mach-O only (no PE, no Windows host). With REA 6.8.0 Kuna could not answer `--query` (not rechecked with 6.10.1); use Ghidra
-for literal traces. Kuna and Ghidra can report different addresses for the same function. `--query` and
+Native analysis selects Ghidra explicitly; `--provider kuna` opts into Kuna for ELF, thin Mach-O
+and, since REA 7.0.0, x86-64 PE (no 32-bit PE, no Windows host). Kuna answers `--query` since 7.0.0
+too, without the containing function of a reference (checked 2026-12-01). Kuna and Ghidra can report
+different addresses for the same function. `--query` and
 `--function` are repeatable native selectors; they are literal text/names/addresses, not
 natural-language questions. A function dossier retains pseudocode, assembly, calls and
 references supplied by the selected engine; `.c` and `.asm` views are written next to it.
