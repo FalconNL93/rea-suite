@@ -1,6 +1,6 @@
 # Game recipes: copy and run
 
-Paths checked on Linux/WSL on 2026-11-26 with `--plan`: CoD1 is in `~/Games/cod1/game-stock/` and
+Paths checked on Linux/WSL on 2026-12-01 with `--plan`: CoD1 is in `~/Games/cod1/game-stock/` and
 Rainbow Six Black Ops in `~/Games/Rainbow Six Black Ops/`. ETLegacy (examples 8 and 9) is on the Mac
 only, in `~/Games/ETLegacy/app/` (checked there on 2026-10-31). The games are never started.
 Results go to `~/rea-notes/`. Start with one example.

@@ -158,7 +158,7 @@ Checked 2026-11-12 against the upstream repositories and release pages linked. T
 
 ## REA
 
-REA does not open these formats: with REA 6.10.1 (2026-11-26) a synthetic PS-X EXE answers "unsupported binary format" and a synthetic R5900 ELF `capability_unavailable` (6.8.0 had no verified profile for either). Its generic MIPS policy rejects
+REA does not open these formats: with REA 6.10.1 (2026-11-26) and 7.0.0 (2026-12-01) a synthetic PS-X EXE answers "unsupported binary format" and a synthetic R5900 ELF `capability_unavailable` (6.8.0 had no verified profile for either). Its generic MIPS policy rejects
 R5900 machine variants. The `playstation` command uses Ghidra directly; it does not add MCP tools or
 make `rea-suite analyze` support these formats. Track [REA #6746](https://github.com/morluto/rea/issues/6746).
 

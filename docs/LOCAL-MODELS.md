@@ -36,8 +36,8 @@ Apple unified memory is shared with the OS, IDE, and Ghidra: a 32 GB Mac is not 
 GPU. Multiple GPUs need explicit runtime support; their capacities are not automatically pooled.
 VRAM capacity alone says little about response speed.
 
-REA 6.8.0 exposes 229 MCP tools (not remeasured with 6.10.1); their schemas take about 61k tokens (measured with the Qwen3.8
-tokenizer). A client that sends all of them needs 96k–128k context; by calculation only the 12, 16, 48, 64
+REA 6.8.0 exposed 229 MCP tools, whose schemas took about 61k tokens (measured with the Qwen3.8
+tokenizer); 7.0.0 lists 274 in its catalog (counted 2026-12-01, tokens not remeasured). A client that sends all of them needs 96k–128k context; by calculation only the 12, 16, 48, 64
 and 96 GB rows fit that. With less, allow only the REA tools the task needs, or paste evidence instead.
 
 ## ChatGPT / Claude reference

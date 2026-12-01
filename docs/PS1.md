@@ -70,7 +70,7 @@ rea-ghidra xrefs     --project work/game/ghidra SLUS_000.00 -o out.c -- "MEMCARD
   on this processor; other analyzer errors stay as warnings in `logs/ghidra.log`.
 - A scan of absolute addresses finds every reader of a global only when the game makes no
   `$gp`-relative accesses: check that, and scan the overlays too (duke-nukem-ttk `docs/research/2026-11-24-subtitles.md`).
-- REA does not open PS-X EXEs (REA 6.10.1, 2026-11-26; its MIPS policy, [PLAYSTATION.md](PLAYSTATION.md#rea)): use
+- REA does not open PS-X EXEs (REA 7.0.0, 2026-12-01; its MIPS policy, [PLAYSTATION.md](PLAYSTATION.md#rea)): use
   `rea-ghidra` and the Ghidra GUI.
 
 *Feeds:* names and function boundaries for splat (step 6) and a recompiler (step 7), the library

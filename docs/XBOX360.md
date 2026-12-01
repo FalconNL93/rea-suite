@@ -170,7 +170,7 @@ paths) and for printing (`text.printable`).
 `rea-suite xbox360` runs the suite's Ghidra headless on an XEX (by its `XEX2` magic, through the
 XEXLoaderWV extension) or on the PE image extracted from one (COFF machine 0x01f2), both as
 `PowerPC:BE:64:A2ALT-32addr` (big-endian 64-bit with Altivec, 32-bit addresses). REA itself does not
-open either (its PowerPC lane is ELF32 only; a synthetic XEX: "unsupported binary format", REA 6.10.1, 2026-11-26). The Ghidra project is
+open either (its PowerPC lane is ELF32 only; a synthetic XEX: "unsupported binary format", REA 7.0.0, 2026-12-01). The Ghidra project is
 yours: pass its folder; the suite keeps nothing in `work/`.
 
 ```sh

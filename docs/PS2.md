@@ -87,7 +87,7 @@ rea-ghidra xrefs     --project work/game/ghidra SLUS_200.00 -o out.c -- "cdrom0:
   analysis; a module without symbols gives few or none until its entry (the `iopmod` section's) is
   disassembled by hand. A real module's relocations are not yet checked. Its export and import tables
   (the `iopmod` section and the stub tables) name the libraries it links.
-- REA does not open R5900 ELFs (REA 6.10.1, 2026-11-26; [PLAYSTATION.md](PLAYSTATION.md#rea)): use `rea-ghidra` and the GUI.
+- REA does not open R5900 ELFs (REA 7.0.0, 2026-12-01; [PLAYSTATION.md](PLAYSTATION.md#rea)): use `rea-ghidra` and the GUI.
 
 *Feeds:* names and function boundaries for splat and a recompiler, the SDK edge a port answers.
 

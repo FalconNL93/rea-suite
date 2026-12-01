@@ -87,7 +87,7 @@ rea-suite xbox symbols default.xbe -o xdk-symbols.tsv    # the same library name
   `x86:LE:32:default`, compiler spec `windows`): sections at their addresses, the kernel imports as
   `xboxkrnl.exe::<name>` external references, and during analysis its "Xbox Symbol Database Analyzer"
   labels the XDK functions XbSymbolDatabase recognizes, in a namespace per library (`D3D8::...`).
-- REA does not open an XBE ("unsupported binary format": REA 6.8.0 on 2026-11-12, 6.10.1 on 2026-11-26):
+- REA does not open an XBE ("unsupported binary format": REA 6.8.0 on 2026-11-12, 6.10.1 on 2026-11-26, 7.0.0 on 2026-12-01):
   use `rea-ghidra` and the `rea-suite xbox` commands.
 - **Library names come from XbSymbolDatabase's patterns** (Cxbx-Reloaded's OOVPA signatures, per XDK
   build), not from Ghidra's FunctionID. Ghidra's own `vsOlder_x86` set names some of the statically
