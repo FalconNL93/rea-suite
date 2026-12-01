@@ -722,10 +722,29 @@ REA_GHIDRA_POLICY = (
     ROOT / "node_modules" / "rea-agents" / "dist" / "ghidra" / "GhidraReleasePolicy.js"
 )
 REA_KUNA_RELEASE = ROOT / "node_modules" / "rea-agents" / "dist" / "kuna" / "KunaRelease.js"
+REA_JADX_RELEASE = ROOT / "node_modules" / "rea-agents" / "dist" / "android" / "JadxRelease.js"
+
+
+def check_release_pin(tool: str, source: Path, pattern: str) -> int:
+    """Compare a tools.yml pin with the release REA verifies in `source`; 1 when they differ."""
+    found = re.search(pattern, source.read_text()) if source.is_file() else None
+    pinned = load_tools()[tool].version
+    label = f"{tool.split('-')[0]} pin"
+    if found and pinned == f"v{found[1]}":
+        print(f"  ok    {label:18} {pinned} (REA verifies {found[1]})")
+        return 0
+    if found:
+        print(f"  FAIL  {label:18} {pinned}; REA verifies {found[1]}: set `version: v{found[1]}`")
+        print(
+            f"                           for {tool} in common/tools.yml, then rea-tools update {tool}"
+        )
+    else:
+        print(f"  FAIL  {label:18} verified version not found in {source.name}")
+    return 1
 
 
 def cmd_rea_pins(args: argparse.Namespace) -> None:
-    """Compare the Ghidra and Kuna pins and the JDK with the versions the installed REA verifies."""
+    """Compare the Ghidra, Kuna and JADX pins and the JDK with the versions the installed REA verifies."""
     if not REA_GHIDRA_POLICY.exists():
         raise SystemExit(f"  FAIL  rea pins           {REA_GHIDRA_POLICY} missing; run setup")
     policy = REA_GHIDRA_POLICY.read_text()
@@ -750,23 +769,10 @@ def cmd_rea_pins(args: argparse.Namespace) -> None:
         )
         problems += 1
 
-    kuna = (
-        re.search(r'KUNA_VERIFIED_VERSION = "([^"]+)"', REA_KUNA_RELEASE.read_text())
-        if REA_KUNA_RELEASE.is_file()
-        else None
+    problems += check_release_pin("kuna", REA_KUNA_RELEASE, r'KUNA_VERIFIED_VERSION = "([^"]+)"')
+    problems += check_release_pin(
+        "jadx-headless-mcp", REA_JADX_RELEASE, r'JADX_RELEASE = [^}]*?version: "([^"]+)"'
     )
-    pinned = load_tools()["kuna"].version
-    if kuna and pinned == f"v{kuna[1]}":
-        print(f"  ok    kuna pin           {pinned} (REA verifies {kuna[1]})")
-    elif kuna:
-        print(
-            f"  FAIL  kuna pin           {pinned}; REA verifies {kuna[1]}: set `version: v{kuna[1]}`"
-        )
-        print("                           for kuna in common/tools.yml, then rea-tools update kuna")
-        problems += 1
-    else:
-        print(f"  FAIL  kuna pin           verified version not found in {REA_KUNA_RELEASE.name}")
-        problems += 1
 
     release = Path(os.environ.get("JAVA_HOME", "")) / "release"
     found = (
@@ -919,7 +925,8 @@ def main() -> None:
     p.add_argument("rest", nargs=argparse.REMAINDER)
     p.set_defaults(func=lambda a: components.main(a.rest))
     p = sub.add_parser(
-        "rea-pins", help="check the Ghidra and Kuna pins and the JDK against what REA verifies"
+        "rea-pins",
+        help="check the Ghidra, Kuna and JADX pins and the JDK against what REA verifies",
     )
     p.set_defaults(func=cmd_rea_pins)
     p = sub.add_parser(
