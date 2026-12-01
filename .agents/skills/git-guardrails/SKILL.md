@@ -2,7 +2,7 @@
 name: git-guardrails
 description: Set up a Claude Code hook that blocks destructive git commands (reset --hard, clean -f, discarding checkout or restore, branch -D of unmerged work, force push, stash pop/clear) before they run. Use when adding git safety hooks or preventing destructive git operations in a shared checkout.
 metadata:
-  shared-template: git-guardrails@370351ec0115
+  shared-template: git-guardrails@47ec812459d0
 ---
 
 # Git guardrails

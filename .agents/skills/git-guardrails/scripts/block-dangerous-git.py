@@ -129,7 +129,7 @@ def check_git(args: list[str], cwd: str) -> str | None:
         if unmerged:
             return (
                 f"{', '.join(unmerged)} is not merged; git branch -d deletes a merged branch, and a squash-merged one "
-                "goes through the repository's branch prune command (master-server: scripts/dev branches prune --apply)"
+                "goes through games/ci-images' ./ci branches prune --apply, run from this checkout"
             )
     if sub == "restore" and (not (opts & {"-S", "--staged"}) or opts & {"-W", "--worktree"}):
         return "git restore discards changes in the working tree; edit the file back, or restore --staged"

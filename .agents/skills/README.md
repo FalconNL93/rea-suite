@@ -15,7 +15,7 @@ Duty 3 port.
 | `codebase-design`, `tdd`, `research`, `handoff` | Deep modules and seams, test-first work (`rea-suite check` as the gate), research with sources, a handoff to the next session: templates from games/ci-images, adapted here. |
 | `git-guardrails` | The hook that refuses destructive git commands in a shared checkout (`.claude/settings.json`). |
 | `work-queue` | Taking this repository's issues (rea-suite, `./ci work`) as the platform's sessions do. |
-| `security-audit`, `sharp-edges`, `modern-cpp`, `harness-writing`, `libfuzzer` | The platform's verbatim tier: a security review, footgun APIs, C++ idioms and fuzzing harnesses, for a target's code or the suite's own parsers. |
+| `security-audit`, `sharp-edges`, `modern-cpp`, `harness-writing`, `libfuzzer`, `game-texts` | The platform's verbatim tier: a security review, footgun APIs, C++ idioms and fuzzing harnesses, for a target's code or the suite's own parsers; the house rules for texts a player reads. |
 
 `diagnosing-bugs`, `grilling` and `writing-for-agents` were adapted by the CoD3 port from Matt
 Pocock's [skills](https://github.com/mattpocock/skills) (commit 49dd158), MIT license: see
