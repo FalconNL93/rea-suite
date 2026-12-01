@@ -105,10 +105,24 @@ the window and the first frame, input and sound, movies, the first level, and wh
 (online services turned off). Lost: Via Domus is the worked example (its `docs/census.md`): 388 imports
 from 22 DLLs, 261 not answered on 2026-11-12. Three censuses go beyond the import table:
 
-- **The CPU.** A game built with `/arch:SSE` uses SSE without asking CPUID. Count the instructions by
-  mnemonic (`objdump -d` over `.text`): Lost has about 110,000 of 1.08 million using XMM or MMX
-  registers, 74 mnemonics, SSE1 and MMX only. That made SSE winrt's largest item for it, ahead of
-  Direct3D 9. Rogue Spear, an MSVC 6 game, is x87 only.
+- **The CPU.** `rea-suite census isa` counts the instructions by extension (x87, MMX, 3DNow!, SSE to
+  SSE4.2, AVX and later) and mnemonic, names the functions with the most SIMD, and lists the CPU-dependent
+  paths ([below](#cpu-and-vendor-dependent-paths)). A game built with `/arch:SSE` uses SSE without asking
+  CPUID. Lost has about 110,000 of 1.08 million instructions using XMM or MMX registers, SSE1 and MMX
+  only, which made SSE winrt's largest item for it, ahead of Direct3D 9. Rogue Spear, an MSVC 6 game, is
+  x87 only. Call of Duty 2 (2026-12-01) is x87 (48,000 instructions in SP), with SSE in its renderer
+  (203; its skinning was what made it CPU-bound) and the MSVC 7.1 C runtime's SSE2 math in every image.
+
+  ```sh
+  rea-suite census isa game/Game.exe --functions re/functions.tsv             # text report
+  rea-suite census isa game/renderer.dll --functions re/renderer.tsv --json   # rea-isa-census/1
+  ```
+
+  Give Ghidra's function list (`rea-ghidra functions`, with sizes): then only function bodies count. The
+  scan is a linear sweep of the code sections, and without bodies it also decodes the data MSVC keeps
+  there: in CoD2's renderer 518 of 721 "SSE" instructions were switch tables (`0f 10 11 ...` reads as
+  `movups`). It works on 64-bit images and on ELF files too (an ELF's symbols give the bodies).
+
 - **COM interfaces.** One import (`Direct3DCreate9`) hides hundreds of methods. `rea-suite pe census`
   lists them by interface and slot, and `rea-suite census diff` against winrt's answers gives the
   methods still to answer ([census.md](census.md)). Count the calls by
@@ -125,6 +139,51 @@ and MFC bring hundreds of imports the game never calls.
 
 *Feeds:* winrt's work list in the order the game needs it, and the decisions only the owner makes
 (which runtime piece, which engine behind it).
+
+### CPU and vendor-dependent paths
+
+Before porting, find what the game does differently by CPU, so the runtime's answers choose the path you
+want. The census lists, per site and with the function it lies in:
+
+- **CPUID**: the leaf (from the code just before it) and the feature bits the code after it tests
+  (`leaf 0x1; tests edx bit 25 SSE`), or `stores` when it keeps the registers to test elsewhere. Follow a
+  stored result with `rea-suite pe refs <exe> <the global>` or Ghidra. MSVC's C runtime has its own probe
+  (`___sse2_available_init` in CoD2), which picks its SSE2 `memcpy` and math.
+- **Vendor checks**: the strings `GenuineIntel`, `AuthenticAMD` and the other vendors' (where they are and
+  the code naming them), and immediates that compare with their four-byte parts (`cmp ebx, 0x756e6547`,
+  "Genu"). A 3DNow! path or an "Intel only" tuning hides behind them.
+- **RDTSC, RDTSCP and XGETBV**: timing loops and CPU-speed calibration (a game measuring the clock against
+  `Sleep` misbehaves on a fixed or variable host rate), and the OS check before AVX.
+
+What the runtime reports decides which path runs. winrt reports a Pentium II (FPU, TSC, CX8, CMOV), and a
+port turns on MMX or SSE when it wants that path (winrt's `cpu/features.h`), so CoD2's SSE2 runtime paths
+and any AMD-only path never run there. A port that reports more must run those instructions first, and
+fast (winrt's pitfalls study, 2026-12-01).
+
+### The ISA census against winrt's (CoD2, 2026-12-01)
+
+winrt's recompiler writes its own census of the instructions it analyzed (`wrt_recomp_census`,
+`tools/recomp_census.py`, winrt b9d622a), with Zydis's extensions; the suite's uses Capstone's groups. On
+CoD2's SP and MP executables (unpacked) and `gfx_d3d_x86_s.dll`, with the port's Ghidra lists for bodies
+(winrt's CMOV and RDTSC are counted as base, as its tool does; winrt's rows by distinct address):
+
+| Image | Instructions: sweep / bodies / winrt | x87 | SSE | SSE2 |
+|---|---|---|---|---|
+| CoD2SP | 501,570 / 367,341 / 394,454 | 54,612 / 47,778 / 48,054 | 9 / 5 / 6 | 454 / 453 / 378 |
+| CoD2MP | 574,286 / 420,203 / 442,715 | 47,136 / 41,307 / 39,998 | 18 / 5 / 4 | 454 / 453 / 378 |
+| renderer | 367,411 / 282,178 / 272,918 | 23,679 / 19,039 / 17,775 | 721 / 203 / 175 | 516 / 511 / 514 |
+
+- At every address both decoded (393,843, 441,925 and 272,823) the extension is the same, except one
+  `lcall` winrt calls invalid.
+- The rest is coverage. The sweep alone counts data in `.text` (above). Ghidra's bodies miss code winrt
+  reaches (37,000 base instructions in SP). winrt misses code reached only through pointers it did not
+  follow: the C runtime's SSE2 math (`FUN_0056794e`, 74 in SP) and the renderer's SSE `memmove` and
+  `memcpy` (28), all behind the C runtime's CPUID probe, so they do not run under winrt's CPUID anyway.
+- Sweep-only rarities are data: the renderer's 3DNow! (`pi2fw`) and the `fisttp` (SSE3) in MP and the
+  renderer lie outside every function body; so do 134,000 of SP's swept instructions, mostly base.
+
+So for "what does this image need" the two agree; for "how much of it the recompiler covers" use winrt's
+census, which also says inline, ExecOne or interpreter per site.
 
 ## 5. The first stop, and the next
 
@@ -215,8 +274,10 @@ Short pointers; each port's repository keeps the detail.
 | engine facts | master-server's ENGINES-*.md |
 | tool fixes and generic traps | this suite (this page, PORT-TOOLS.md) |
 
-## Sources (read 2026-11-13)
+## Sources (read 2026-11-13; the ISA census 2026-12-01)
 
+- winrt `recomp/census.h`, `tools/recomp_census.py`, `docs/recompiler.md` (b9d622a), `src/cpu/features.h`;
+  its pitfalls study (`docs/research/2026-12-01-pitfalls.md`, branch docs/pitfalls-research).
 - master-server `docs/PORTING.md` ("The route", "Starting a port", "Lessons").
 - winrt `README.md`, `docs/physx.md`, `docs/2026-11-04-gap-research.md`.
 - rogue-spear `docs/00-overview.md`, `03-recompiler.md`, `05-running.md`.
