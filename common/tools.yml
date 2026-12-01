@@ -863,6 +863,30 @@ tools:
         tracy-capture: tracy-capture.exe
         tracy-csvexport: tracy-csvexport.exe
 
+  # Sampling profiler with one command (`samply record ./game`), shown in the Firefox Profiler:
+  # perf events on Linux (perf map files name generated code), ETW on Windows, the system's
+  # sampler on macOS, so it is the suite's sampling profiler where perf + hotspot are not.
+  # Pinned: its releases carry no GitHub digest, so each asset's SHA-256 is given, from the
+  # release's own sha256.sum (v0.13.1 is the newest release on 2026-12-01).
+  samply:
+    github: mstange/samply
+    version: samply-v0.13.1
+    assets:
+      linux: '^samply-x86_64-unknown-linux-gnu\.tar\.xz$'
+      macos: '^samply-aarch64-apple-darwin\.tar\.xz$'
+      windows: '^samply-x86_64-pc-windows-msvc\.zip$'
+    sha256:
+      samply-x86_64-unknown-linux-gnu.tar.xz: 61875daad67888798690dea3cb2748279df6ac299c5c6a857d67eed7642473d9
+      samply-aarch64-apple-darwin.tar.xz: 7597239aa3769e75058be5ed359dbfe067f5e7714a5f052c45dd81d509aec17f
+      samply-x86_64-pc-windows-msvc.zip: 8fed74dac18197bbb2520125b0199255e09709bed7903a7672a06225a5d7e976
+    bin:
+      linux:
+        samply: '**/samply'
+      macos:
+        samply: '**/samply'
+      windows:
+        samply: '**/samply.exe'
+
   # Graphics traces of the original and the port (component porting). apitrace records and
   # replays Direct3D 7-11, DirectDraw and OpenGL calls: what an old game draws, which RenderDoc
   # does not take. Windows gets both builds: a 32-bit game is traced with the win32 one (its

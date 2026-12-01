@@ -166,7 +166,7 @@ REA_SUITE_COMPONENTS="build steam"
 | `hardware` | no | sigrok-cli for logic analyzer recordings (Linux, macOS) |
 | `angr` | no | the angr framework (~1 GB) |
 | `steam` | no | SteamCMD and Steamless (Windows) |
-| `porting` | no | porting old Windows games: Wine + winedbg, rr, perf + hotspot (Linux), Tracy, WinDbg and the ViGEmBus driver (Windows) ([Porting old games](#porting-old-games); Wine is over 1 GB) |
+| `porting` | no | porting old Windows games: Wine + winedbg, rr, perf + hotspot (Linux), samply, Tracy, WinDbg and the ViGEmBus driver (Windows) ([Porting old games](#porting-old-games); Wine is over 1 GB) |
 | `dos` | no | DOS games: DOSBox-X with its debugger for `rea-suite dosbox`; built from source on Linux (with component `build`), the release on macOS and Windows ([port tools](docs/PORT-TOOLS.md#dos-programs-rea-suite-dosbox)) |
 | `playstation` | no | PS1/PS2 disc preparation (CD and DVD rebuilds), chdman, Ghidra console loaders, jPSXdec, the PCSX-Redux and PCSX2 emulators ([tools](docs/PLAYSTATION.md), routes for [PS1](docs/PS1.md) and [PS2](docs/PS2.md)) |
 | `decomp` | no | decompilation projects: splat (split MIPS executables) and objdiff (match objects against the original) |
@@ -586,6 +586,7 @@ been run on macOS arm64 and Linux x86_64 (WSL2, 2026-11-03); Windows execution r
 | rr | Record a run once, replay it deterministically under gdb, also backwards (Linux only; component `porting`) | apt |
 | perf | Sampling profiles of a slow interpreted or translated game (Linux only; component `porting`) | apt (`linux-perf`) |
 | hotspot | View perf recordings: flame graphs, callers and callees, timeline (Linux; component `porting`) | tools.yml (AppImage) |
+| samply | Sampling profiles on every platform in one command, shown in the Firefox Profiler; reads perf map files for generated code and imports `perf.data` (component `porting`) | tools.yml (pinned, SHA-256 from its release) |
 | Tracy (`tracy-profiler`, `tracy-capture`) | Frame profiler for code you instrument: the native rewrite or the recompiled game (component `porting`) | tools.yml |
 | DOSBox-X | Run DOS games and their installers, with its debugger (breakpoints on interrupts, memory, CPU logs); `rea-suite dosbox` drives it (component `dos`) | tools.yml (release on macOS and Windows; built from the release's source on Linux, whose packages lack the debugger) |
 | Ghidra FunctionID for old MSVC | Names the C runtime's functions in old games; Ghidra ships Visual C++ 4.2 and 2003-2010, VC6 you build from your own copy ([below](#functionid-for-visual-c-60)) | Ghidra (built in) |
@@ -661,6 +662,8 @@ rr record ./my-port               # record once (a Wine run too; not checked her
 rr replay                         # replay the last recording under gdb; reverse-continue works
 perf record -g -- ./my-port       # sampling profile of the translated/interpreted game
 hotspot perf.data                 # flame graph, callers/callees, timeline
+samply record ./my-port           # the same in the Firefox Profiler; Linux, macOS, Windows
+samply import perf.data           # a perf recording in the Firefox Profiler
 ```
 
 rr and perf need hardware performance counters. With `kernel.perf_event_paranoid` at 2
@@ -692,7 +695,7 @@ with `tracy-capture -o run.tracy`.
 | --- | --- | --- | --- |
 | Run and trace the original | Wine, winedbg | – (see below) | the game itself, Process Monitor, x64dbg |
 | Record and replay | rr | – (none exists) | WinDbg Time Travel Debugging |
-| Sampling profiles | perf + hotspot | Instruments (full Xcode, not managed here) | Windows Performance Analyzer (Windows ADK, not managed here) |
+| Sampling profiles | perf + hotspot, samply | samply; Instruments (full Xcode, not managed here) | samply; Windows Performance Analyzer (Windows ADK, not managed here) |
 | Instrumented profiles | Tracy | Tracy | Tracy |
 
 macOS has no Wine in the suite: Homebrew disabled its Wine casks on 2026-09-01 because
@@ -1092,7 +1095,7 @@ hold platform-specific binaries. Put the Linux checkout on the WSL filesystem
 | --- | --- |
 | pwndbg/gdb, unblob, pwntools, REA NativeAOT and pwndbg core contexts, binwalk, qemu-user, Wine, rr, perf + hotspot | Linux/WSL only |
 | x64dbg + ScyllaHide, dnSpyEx, PE-bear, Steamless, Sysinternals (Process Monitor), System Informer, WinDbg, debugging Windows processes | Windows only |
-| Ghidra, Rizin/Cutter, ImHex, JADX, ILSpy, DIE, Frida, FLOSS, capa, YARA-X, mitmproxy, SteamCMD, Tracy, REA | both |
+| Ghidra, Rizin/Cutter, ImHex, JADX, ILSpy, DIE, Frida, FLOSS, capa, YARA-X, mitmproxy, SteamCMD, samply, Tracy, REA | both |
 
 From Windows into WSL (paths relative to your WSL home):
 
