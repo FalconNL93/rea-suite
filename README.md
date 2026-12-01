@@ -676,14 +676,18 @@ For a periodic hitch, look at CPU per thread first (`top -H -p <pid>`, or each t
 before any profile. Then profile the thread that bursts with `perf record --call-graph dwarf -p
 <pid>`, which unwinds without frame pointers; a release binary that keeps its symbols is enough.
 
-WSL2 (checked on kernel 6.18.54.1-microsoft-standard-WSL2, AMD Ryzen 9 5950X): perf
-counts and samples user space (`perf stat`, `perf record -g`) and hotspot reads the
-result; `rr record` and `rr replay` of `/bin/true`, `ls` and Python succeeded. rr warns
-that on AMD Zen CPUs it is unreliable unless the SpecLockMap optimization is switched
-off; that workaround writes a CPU MSR, which a WSL2 guest cannot do, so on Zen under WSL2
-longer recordings may diverge on replay. Intel CPUs need no workaround. Ubuntu's
-`linux-tools-generic` does not fit a WSL kernel (its `perf` wrapper looks for the running
-kernel's version); `linux-perf` is a perf binary that works with any kernel.
+WSL2 (checked on kernel 6.18.54.1-microsoft-standard-WSL2, AMD Ryzen 9 5950X): `rr record` and
+`rr replay` of `/bin/true`, `ls` and Python succeeded. rr warns that on AMD Zen CPUs it is unreliable
+unless the SpecLockMap optimization is switched off; that workaround writes a CPU MSR, which a WSL2
+guest cannot do, so on Zen under WSL2 longer recordings may diverge on replay. Intel CPUs need no
+workaround. Ubuntu's `linux-tools-generic` does not fit a WSL kernel (its `perf` wrapper looks for the
+running kernel's version); `linux-perf` is a perf binary that works with any kernel. On kernel
+6.18.58.1 (2026-12-01, perf 7.0.14, `perf_event_paranoid` 2) perf counts (`perf stat`) and takes flat
+samples (`perf record -e cpu-clock`), but every call graph (`-g`, `--call-graph fp` or `dwarf`) fails
+with "Failure to open any events for recording", and `samply record` asks for `perf_event_paranoid` 1.
+Take call stacks on bare-metal Linux or the Steam Deck; here, `samply import perf.data` and hotspot
+show a flat recording. Naming recompiled or generated code in a profile, and keeping captures off the
+SSD: [PC-WIN32.md](docs/PC-WIN32.md#8-profiling-the-port).
 
 Tracy is for code you instrument yourself: build the native rewrite with Tracy's client
 (its source at the same tag as `tracy-profiler`), then connect `tracy-profiler` or record

@@ -263,6 +263,50 @@ Short pointers; each port's repository keeps the detail.
 - **Max Payne** (paused): SteamStub; a menu that reads keys only through a `WH_KEYBOARD` hook
   (master-server's PORTING.md, "Lessons").
 
+## 8. Profiling the port
+
+Where the time goes in a recompiled or translated game, named in the original's functions. How to test
+performance across machines (the tiers, frame-time metrics, regressions, `./ci hw run --profile`) is
+ci-images' `docs/research/2026-12-01-performance-testing.md`; this is the reverse-engineering side.
+
+```sh
+perf record -e cpu-clock --max-size 200M -o /tmp/port.data -- ./cod2sp   # flat samples (WSL2: no -g)
+perf report -i /tmp/port.data --stdio --sort sym | head -40              # wrt::gen::F_<guest VA> = recompiled code
+rea-suite pe disasm game/Game.exe 0x5666e9 --function --functions re/functions.tsv | head -1  # its name
+samply import /tmp/port.data                       # the same samples in the Firefox Profiler
+rm /tmp/port.data
+```
+
+- **Generated code ahead of time.** winrt's recompiler names each function after the guest address it
+  came from: `wrt::gen::F_00401000(wrt::cpu::Cpu&)` (14,584 of them in CoD2 SP's Linux build). A sample
+  there is a guest function: look its address up in the port's function index (`rea-suite functions
+  re/functions.json find`), with `rea-suite pe disasm --function` and a Ghidra list, or in Ghidra. A build
+  that keeps its symbol table is enough; it needs no debug info.
+- **The interpreter.** Samples in `wrt::cpu::` functions do not say which guest code ran. winrt's
+  `<GAME>_INTERP_PROFILE` does: `tools/interp_profile.py` lists the guest functions the interpreter ran,
+  why it was entered there, and the forms generated code handed to `ExecOne`, named with the suite's
+  function index (`--names`). Its `--seeds` feeds the code the recompiler never saw back to it. The ISA
+  census above tells in advance which extensions will land there.
+- **Code generated at run time** (a JIT, a dynamic translator such as FEX or Box64, an interpreter's
+  trampolines) has no symbols. The runtime writes `/tmp/perf-<pid>.map`, a text line per function: start
+  and size in hex, then the name. perf and samply read it when they report, as long as the process's map
+  file is still there. Name the entries after the guest (`guest_5666e9 FUN_005666e9`) and a report reads
+  in the game's names. jitdump files (`perf inject --jit`) add the generated code itself, for perf's
+  annotate.
+- **WSL2** (checked 2026-12-01: kernel 6.18.58.1-microsoft-standard-WSL2, perf 7.0.14,
+  `perf_event_paranoid` 2, the host left as it is): `perf stat` and flat sampling (`-e cpu-clock` or
+  `cycles:u`) work, and so does naming code from a perf map file: a function in anonymous executable
+  memory, named only in `/tmp/perf-<pid>.map`, took 96% of the samples under its map name. Every call graph (`-g`, `--call-graph fp`, `--call-graph dwarf`) fails with "Failure to open
+  any events for recording", and `samply record` refuses below `perf_event_paranoid` 1, a host setting we
+  do not change. A flat profile ranks guest functions by their own time, which is most of what a port
+  needs; take call stacks on the Steam Deck or a bare-metal Linux, or from Tracy zones. `samply import`
+  opens a flat `perf.data` in the Firefox Profiler, and hotspot reads it too.
+- **Spare the SSD.** Record to `/tmp` (a tmpfs here), bounded (`--max-size`, `-z` for zstd), keep the
+  report's text and the run's settings, and delete the recording.
+- **CPU limits without touching the host.** ci-images' `./ci hw run --profile <name> -- <command>` runs a
+  command in a container with a machine profile's cores and memory and records the settings
+  (`hw-settings.json`). Cores and memory only: clocks, caches and the GPU need the real device.
+
 ## Outputs, kept where they belong
 
 | Output | Where |
@@ -274,10 +318,13 @@ Short pointers; each port's repository keeps the detail.
 | engine facts | master-server's ENGINES-*.md |
 | tool fixes and generic traps | this suite (this page, PORT-TOOLS.md) |
 
-## Sources (read 2026-11-13; the ISA census 2026-12-01)
+## Sources (read 2026-11-13; the ISA census and profiling 2026-12-01)
 
-- winrt `recomp/census.h`, `tools/recomp_census.py`, `docs/recompiler.md` (b9d622a), `src/cpu/features.h`;
-  its pitfalls study (`docs/research/2026-12-01-pitfalls.md`, branch docs/pitfalls-research).
+- winrt `recomp/census.h`, `tools/recomp_census.py`, `docs/recompiler.md` (b9d622a), `src/cpu/features.h`,
+  `tools/interp_profile.py`; its pitfalls study (`docs/research/2026-12-01-pitfalls.md`, branch
+  docs/pitfalls-research).
+- ci-images `docs/research/2026-12-01-performance-testing.md` (e6e639c); perf-inject(1); samply 0.13.1's
+  `record --help`.
 - master-server `docs/PORTING.md` ("The route", "Starting a port", "Lessons").
 - winrt `README.md`, `docs/physx.md`, `docs/2026-11-04-gap-research.md`.
 - rogue-spear `docs/00-overview.md`, `03-recompiler.md`, `05-running.md`.

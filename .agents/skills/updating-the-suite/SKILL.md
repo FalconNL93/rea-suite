@@ -150,6 +150,12 @@ On every run, also these, each a line in the workflow review and a fix or an iss
   whose "Checked" date is oldest (a month is due) and recheck the claims a port relies on against their
   sources and the installed REA. Move the date only for what was rechecked. A line such as "REA 6.8.0, not
   rechecked with 6.9.0" is due whenever rea-agents moves.
+- **The profiling and CPU recipes** (PC-WIN32.md, "The CPU", "CPU and vendor-dependent paths" and "Profiling
+  the port"; the README's "Record, replay and profile"): on every run, and at least every two weeks, the cadence
+  the platform's research keeps for tools (ci-images' `docs/research/2026-12-01-performance-testing.md`). Recheck
+  perf, hotspot, samply and Tracy against their releases (samply is pinned: move its version and SHA-256s
+  together), what perf and samply can do under the current WSL kernel (call graphs, `samply record`, perf map
+  files), and, after a Capstone update, `rea_suite.test_isacensus`. Move the dates only for what was rechecked.
 - **REA-KNOWN-ISSUES.md** against the new rea-agents: an issue it fixes goes (say from which version); one that
   stays keeps its workaround and, if not filed yet, an upstream report in the plan.
 - **RE-ATLAS.md** against the ports' atlases (each port's `docs/research/re/`): a system several ports had to
