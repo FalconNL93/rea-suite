@@ -158,6 +158,7 @@ rea-suite xbox360 texture blob.bin -o t.png --format dxt5 --width 128 --height 6
 | Images | a record ending in its name index, the pixels after it, then a trailer holding the D3D texture header, whose texture fetch constant (six dwords; little-endian in CoD2's zones) gives format, size, tiling, pitch, endian swap and swizzle |
 | Textures (`xenos.py`) | untile with `XGAddress2DTiledOffset`, swap (8in16, 8in32, 16in32), decode DXT1, DXT2/3, DXT4/5, DXN, 8, 8_8, 5_6_5, 1_5_5_5, 4_4_4_4, 8_8_8_8; base level only |
 | A map's world (`iwworld.py`) | the collision world (col_map_mp) is the map zone's first asset; the render world (gfx_map) is found by its header: the map-name index, a count, two {count, -1} fields, {1, -1}, and the vertex {count, -1} at +0x28 (44 bytes per vertex). Its {count, -1} fields are listed by offset; which array each is, is not named yet |
+| A map's collision world (`iwcollision.py`) | the arrays in the loader's order from the materials on (found by their shape: 64-byte NUL-padded names and two flag words), each `count x record` bytes, then the data its records point to; the walk must end at the entity text. Pointers: -1 is "inline here", any other value is (block << 28 \| memory offset) + 1. One memory constant for the world comes from the partitions' lowest triangle pointer (their border pointers and the leaf brush lists must agree); every plane, brush side, leaf brush list, triangle and border pointer resolves with it exactly. The leaf brush tree is decoded: a count > 0 is a brush list, otherwise two children at relative indices, and a count of -1 adds the node after it (the brushes across its split) |
 | Menus (`iwmenus.py`) | the menu list (a string ending in `menus.txt`, a count, -1 pointers), each `menuDef` and its `itemDef`s with list box, edit field and multi data and key handlers; inline materials skipped by finding the next struct; materials loaded earlier named by an estimate, printed as a guess |
 
 Checked on Call of Duty 2 (2026-11-27): every image of its common, mp_common, ui and mp_ui zones (771)
@@ -165,7 +166,9 @@ decodes, and three of them equal the PC release's own textures pixel for pixel (
 128x64, tiled); all 69 MP and 33 SP menus decode, with the struct offsets the PC release's menu keyword
 tables write; every rawfile of its sound zones reads. The world headers: one of each in all 22 map zones (the
 disc's 13 MP maps, the 9 DLC maps); each render world's vertex count equals the PC release's vertex
-lump size / 68 for the 14 maps both have (2026-12-09). Another game gets its own layout entries, checked
+lump size / 68 for the 14 maps both have (2026-12-09). The collision walk ends at the entity text in
+all 22 map zones, with every pointer resolved; on the 14 maps both have, the arrays converted back are
+what PC's loader makes from its own lumps (the cod2 port's `tools/re/x360_map_convert.py check`). Another game gets its own layout entries, checked
 the same way before it is trusted. Names from the zone are made safe for paths (no `..`, no absolute
 paths) and for printing (`text.printable`).
 
