@@ -159,6 +159,8 @@ rea-suite xbox360 texture blob.bin -o t.png --format dxt5 --width 128 --height 6
 | Textures (`xenos.py`) | untile with `XGAddress2DTiledOffset`, swap (8in16, 8in32, 16in32), decode DXT1, DXT2/3, DXT4/5, DXN, 8, 8_8, 5_6_5, 1_5_5_5, 4_4_4_4, 8_8_8_8; base level only |
 | A map's world (`iwworld.py`) | the collision world (col_map_mp) is the map zone's first asset; the render world (gfx_map) is found by its header: the map-name index, a count, two {count, -1} fields, {1, -1}, and the vertex {count, -1} at +0x28 (44 bytes per vertex). Its {count, -1} fields are listed by offset; which array each is, is not named yet |
 | A map's collision world (`iwcollision.py`) | the arrays in the loader's order from the materials on (found by their shape: 64-byte NUL-padded names and two flag words), each `count x record` bytes, then the data its records point to; the walk must end at the entity text. Pointers: -1 is "inline here", any other value is (block << 28 \| memory offset) + 1. One memory constant for the world comes from the partitions' lowest triangle pointer (their border pointers and the leaf brush lists must agree); every plane, brush side, leaf brush list, triangle and border pointer resolves with it exactly. The leaf brush tree is decoded: a count > 0 is a brush list, otherwise two children at relative indices, and a count of -1 adds the node after it (the brushes across its split) |
+| A zone as the game loads it (`iwload.py`, `xenon.py`) | the title's own zone loader, run in a small interpreter of Xenon's integer PowerPC subset: a hook copies each stream read from the zone, each of the four blocks gets its own region, and the functions that serve the GPU, the script strings or the asset pools return 0. The layout (`iwload.LOAD_LAYOUTS`) holds the loader's addresses and the SHA-256 of the build's `.text`; another build is refused. Every asset is then in memory as the game has it, with its pointers resolved. CoD2 (default_mp.xex): mp_carentan's zone runs to its end in about 50 s |
+| A map's render world (`iwgfx.py`) | read from the loaded memory: surfaces with their indices, vertices (vectors packed 10:10:10, /511), light maps (four tiled images each, untiled), the light grid, cull groups, cells with their surface trees, portals and cull group lists, the render leafs' cells and clusters, the submodels |
 | Menus (`iwmenus.py`) | the menu list (a string ending in `menus.txt`, a count, -1 pointers), each `menuDef` and its `itemDef`s with list box, edit field and multi data and key handlers; inline materials skipped by finding the next struct; materials loaded earlier named by an estimate, printed as a guess |
 
 Checked on Call of Duty 2 (2026-11-27): every image of its common, mp_common, ui and mp_ui zones (771)
@@ -342,11 +344,13 @@ The recompiled-games list (2026-11-12) has two more CoD3 ports, and the CoD3 por
 ## Tests
 
 `uv run --no-sync python -m unittest rea_suite.test_xex rea_suite.test_xbox360 rea_suite.test_spa
-rea_suite.test_containers rea_suite.test_xenos rea_suite.test_iwzone rea_suite.test_lzx rea_suite.test_xexpatch` in `common/` (synthetic samples;
+rea_suite.test_containers rea_suite.test_xenos rea_suite.test_iwzone rea_suite.test_lzx rea_suite.test_xexpatch
+rea_suite.test_xenon rea_suite.test_iwload rea_suite.test_iwgfx` in `common/` (synthetic samples;
 `test_containers` builds .zar files and XGD1/2/3 disc images, `test_iwzone` zones, images and menus to
 CoD2's layout, `test_xenos` tiled textures); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info` on a real game,
 read-only. `REA_LZX_CAB_DIR=<libmspack>/test/test_files/cabd` checks the LZX decoder against libmspack's
-test cabinets and cabextract; `REA_XBOX360_PATCH_SAMPLE=<base.xex>:<patch.xexp>` applies a real title update.
+test cabinets and cabextract; `REA_COD2_XEX=<default_mp.xex>` with `REA_COD2_MAP_ZONE=<map .ff>` runs CoD2's own
+zone loader on a real map zone; `REA_XBOX360_PATCH_SAMPLE=<base.xex>:<patch.xexp>` applies a real title update.
 Opt-in with Ghidra: `REA_XBOX360_INTEGRATION=1` (a synthetic PE) and
 `REA_XBOX360_SAMPLE=<file>` with `REA_XBOX360_ADDRESS=<hex>` (a real executable, read-only).
 XEXLoaderWV is pinned in `common/tools.yml`; `rea-suite tools reinstall ghidra` puts it back when doctor
