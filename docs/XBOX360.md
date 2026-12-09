@@ -145,6 +145,7 @@ rea-suite xbox360 zone info     common.ff                     # strings, assets 
 rea-suite xbox360 zone rawfiles snd.ff -o raw/                # scripts, configs, rumble, as stored
 rea-suite xbox360 zone images   mp_ui.ff -o img/ --name xenon # 2D images as PNG (base level)
 rea-suite xbox360 zone menus    mp_ui.ff -o menus/            # compiled menus as .menu-like text
+rea-suite xbox360 zone world    mp_carentan.ff                # a map's collision and render world headers
 rea-suite xbox360 texture blob.bin -o t.png --fetch <48 hex digits> [--fetch-order le]
 rea-suite xbox360 texture blob.bin -o t.png --format dxt5 --width 128 --height 64 --tiled --endian 8in16
 ```
@@ -156,12 +157,15 @@ rea-suite xbox360 texture blob.bin -o t.png --format dxt5 --width 128 --height 6
 | Rawfiles | a scan for `{name index, length, -1}` followed by the text and a NUL |
 | Images | a record ending in its name index, the pixels after it, then a trailer holding the D3D texture header, whose texture fetch constant (six dwords; little-endian in CoD2's zones) gives format, size, tiling, pitch, endian swap and swizzle |
 | Textures (`xenos.py`) | untile with `XGAddress2DTiledOffset`, swap (8in16, 8in32, 16in32), decode DXT1, DXT2/3, DXT4/5, DXN, 8, 8_8, 5_6_5, 1_5_5_5, 4_4_4_4, 8_8_8_8; base level only |
+| A map's world (`iwworld.py`) | the collision world (col_map_mp) is the map zone's first asset; the render world (gfx_map) is found by its header: the map-name index, a count, two {count, -1} fields, {1, -1}, and the vertex {count, -1} at +0x28 (44 bytes per vertex). Its {count, -1} fields are listed by offset; which array each is, is not named yet |
 | Menus (`iwmenus.py`) | the menu list (a string ending in `menus.txt`, a count, -1 pointers), each `menuDef` and its `itemDef`s with list box, edit field and multi data and key handlers; inline materials skipped by finding the next struct; materials loaded earlier named by an estimate, printed as a guess |
 
 Checked on Call of Duty 2 (2026-11-27): every image of its common, mp_common, ui and mp_ui zones (771)
 decodes, and three of them equal the PC release's own textures pixel for pixel (DXT1 512x512, DXT5
 128x64, tiled); all 69 MP and 33 SP menus decode, with the struct offsets the PC release's menu keyword
-tables write; every rawfile of its sound zones reads. Another game gets its own layout entries, checked
+tables write; every rawfile of its sound zones reads. The world headers: one of each in all 22 map zones (the
+disc's 13 MP maps, the 9 DLC maps); each render world's vertex count equals the PC release's vertex
+lump size / 68 for the 14 maps both have (2026-12-09). Another game gets its own layout entries, checked
 the same way before it is trusted. Names from the zone are made safe for paths (no `..`, no absolute
 paths) and for printing (`text.printable`).
 

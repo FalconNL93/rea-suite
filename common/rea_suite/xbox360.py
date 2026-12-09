@@ -48,6 +48,8 @@ Textures and the zones (.ff fast files) of Infinity Ward's engine, without the g
   rea-suite xbox360 zone rawfiles <zone> -o DIR [--layout L]   scripts, configs, rumble: as stored
   rea-suite xbox360 zone images   <zone> -o DIR [--name TEXT]  every 2D image as PNG (base level)
   rea-suite xbox360 zone menus    <zone> -o DIR [--layout L]   compiled menus as .menu-like text
+  rea-suite xbox360 zone world    <zone> [--layout L]          a map's collision and render world:
+                                                               where each starts, its counts
 
 <zone> is a .ff or the zone unpacked from one; --layout names the game (default cod2; the record
 layouts are in iwzone.LAYOUTS and iwmenus.LAYOUTS). A zone's text and names come from the target:
@@ -70,6 +72,7 @@ from rea_suite import (
     containers,
     ghidra_headless,
     iwmenus,
+    iwworld,
     iwzone,
     ppc,
     spa,
@@ -709,6 +712,19 @@ def zone(args: argparse.Namespace) -> int:
         }
         emit(args, json.dumps(info, indent=1) + "\n")
         return 0
+    if args.action == "world":
+        w = iwworld.locate(z, iwworld.WORLD_LAYOUTS[args.layout])
+        info = {
+            "name": printable(w.name or ""),
+            "colMap": {"at": hex(w.col_map_at), "counts": {hex(o): c for o, c in w.col_map_counts}},
+            "gfxMap": {
+                "at": hex(w.gfx_map_at),
+                "vertices": w.vertex_count,
+                "counts": {hex(o): c for o, c in w.gfx_map_counts},
+            },
+        }
+        emit(args, json.dumps(info, indent=1) + "\n")
+        return 0
     out = (args.caller_cwd / args.output).resolve()
     out.mkdir(parents=True, exist_ok=True)
     if args.action == "rawfiles":
@@ -830,18 +846,19 @@ def main(argv: list[str] | None = None) -> int:
     pa.add_argument("patch", type=Path, help="the delta patch (.xexp)")
     pa.add_argument("-o", "--output", type=Path, required=True, help="the patched image")
     pa.add_argument("--header", type=Path, help="also write the patched XEX header here")
-    zp = sub.add_parser("zone", help="a fast file's strings, rawfiles, images and menus")
+    zp = sub.add_parser("zone", help="a fast file's strings, rawfiles, images, menus and map world")
     za = zp.add_subparsers(dest="action", required=True)
     for action, text in (
         ("info", "header, strings, assets by type"),
         ("rawfiles", "rawfiles as stored"),
         ("images", "2D images as PNG"),
         ("menus", "compiled menus as text"),
+        ("world", "a map's collision and render world headers"),
     ):
         q = za.add_parser(action, help=text)
         q.add_argument("file", type=Path, help="a .ff or an unpacked zone")
         q.add_argument("--layout", choices=sorted(iwzone.LAYOUTS), default="cod2")
-        if action == "info":
+        if action in ("info", "world"):
             q.add_argument("-o", "--output", type=Path, help="write the JSON here")
         else:
             q.add_argument("-o", "--output", type=Path, required=True, help="the folder to write")
