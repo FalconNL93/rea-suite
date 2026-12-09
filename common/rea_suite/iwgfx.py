@@ -1,6 +1,6 @@
 """The render world (gfx_map) of a 360 map zone, read from memory after iwload ran the title's own
 loader: surfaces, vertices, light maps, the light grid, cells with their portals and surface trees,
-cull groups, the render nodes and leafs, and the submodels.
+cull groups, the render nodes and leafs, the submodels, and the sun.
 
   read(loaded, layout) -> GfxWorld        loaded: iwload.load() of a map zone
 
@@ -13,6 +13,11 @@ against the PC release's lumps: the light maps (after a 4-byte reverse of the 32
 light grid, cull groups, cells, portals, portal vertices and surface trees give PC's lumps byte for
 byte; positions, texture coordinates and colors equal PC's floats, and the packed vectors are within
 one step (1/511) of them on the 14 maps both versions have.
+
+The sun is the PC release's sun/<map>.sun in the form the renderer uses: each angle as its cosine,
+the flare sizes halved, the fades in whole milliseconds, and r_sun_fx_position as a unit vector
+(checked on the 10 maps both versions ship with a .sun: every value matches PC's within that
+rounding). A map that PC ships without a .sun has an all-zero sun here.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from dataclasses import dataclass, field
 
 from rea_suite import xenos
 from rea_suite.iwload import Loaded
+from rea_suite.xenon import Memory
 
 
 @dataclass(frozen=True)
@@ -37,6 +43,7 @@ class GfxLayout:
     light_grid_colors: tuple[int, int]
     submodels: tuple[int, int]
     lightmap_images: int
+    sun: int  # the sun record, inline
 
 
 GFX_LAYOUTS: dict[str, GfxLayout] = {
@@ -53,6 +60,7 @@ GFX_LAYOUTS: dict[str, GfxLayout] = {
         light_grid_colors=(0x134, 0x18),
         submodels=(0x13C, 0x20),
         lightmap_images=4,
+        sun=0x16C,
     ),
 }
 
@@ -123,6 +131,26 @@ class Range:
 
 
 @dataclass
+class Sun:
+    """PC's r_sunsprite_*, r_sunflare_*, r_sunblind_*, r_sunglare_* and r_sun_fx_position."""
+
+    sprite: str | None  # material names
+    flare: str | None
+    sprite_size: float
+    flare_sizes: tuple[float, float]  # min, max: half of PC's
+    flare_cosines: tuple[float, float]  # min, max angle
+    flare_max_alpha: float
+    flare_fade_ms: tuple[int, int]  # in, out
+    blind_cosines: tuple[float, float]
+    blind_max_darken: float
+    blind_fade_ms: tuple[int, int]
+    glare_cosines: tuple[float, float]
+    glare_max_lighten: float
+    glare_fade_ms: tuple[int, int]
+    direction: tuple[float, float, float]  # toward the sun
+
+
+@dataclass
 class GfxWorld:
     name: str
     bsp_name: str
@@ -136,6 +164,7 @@ class GfxWorld:
     node_count: int
     leafs: list[tuple[int, int]]  # (cell, cluster); -1 for none
     submodels: list[Range]
+    sun: Sun
 
 
 def unpack_normal(packed: int) -> tuple[float, float, float]:
@@ -270,4 +299,29 @@ def read(loaded: Loaded, layout: GfxLayout) -> GfxWorld:
         node_count=nodes,
         leafs=leafs,
         submodels=ranges(layout.submodels),
+        sun=_sun(m, g + layout.sun),
+    )
+
+
+def _sun(m: Memory, at: int) -> Sun:
+    def material(p: int) -> str | None:
+        return m.cstring(m.u32(p)) if p else None
+
+    sprite, flare = m.u32(at), m.u32(at + 4)
+    f = struct.unpack(">6fII3fII3fII3f", m.read(at + 8, 0x54))
+    return Sun(
+        sprite=material(sprite),
+        flare=material(flare),
+        sprite_size=f[0],
+        flare_sizes=(f[1], f[3]),
+        flare_cosines=(f[2], f[4]),
+        flare_max_alpha=f[5],
+        flare_fade_ms=(f[6], f[7]),
+        blind_cosines=(f[8], f[9]),
+        blind_max_darken=f[10],
+        blind_fade_ms=(f[11], f[12]),
+        glare_cosines=(f[13], f[14]),
+        glare_max_lighten=f[15],
+        glare_fade_ms=(f[16], f[17]),
+        direction=(f[18], f[19], f[20]),
     )

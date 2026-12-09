@@ -91,6 +91,14 @@ def world() -> Loaded:
         cells[1], bytes(4) + floats(0, 0, 0, 2, 2, 2) + struct.pack(">IIIII", leaf_root, 0, 0, 0, 0)
     )
 
+    sprite = b.put(struct.pack(">I", b.put(b"sun_test\0")))
+    sun = struct.pack(">II", sprite, 0) + floats(28.5, 357.75, 0.125, 606.75, 1, 0.625)
+    sun += struct.pack(">II", 260, 299) + floats(0.5, 0.875, 0.375) + struct.pack(">II", 500, 1000)
+    sun += (
+        floats(0.9375, 0.9921875, 0.4375) + struct.pack(">II", 776, 3000) + floats(-0.5, 0.25, 0.75)
+    )
+    b.m.write(G + L.sun, sun)
+
     node = struct.pack(">6I", 0xFFFFFFFF, 0, 0xFFFFFFFE, 0, 0, 0)
     b.array(L.nodes, [node, struct.pack(">6I", 0, 0, 1, 3, 0, 0)])
     loaded = Loaded(b.m, [(7, 0x30000000), (8, G)], [], 0, 0, Counter())
@@ -130,6 +138,17 @@ class IwGfxTest(unittest.TestCase):
         self.assertEqual((p.normal, p.dist, p.cell, len(p.vertices)), ((0, 0, 1), 8, 1, 3))
         self.assertEqual(g.cells[1].portals, [])
         self.assertEqual((g.node_count, g.leafs), (1, [(1, 3)]))
+        sun = g.sun
+        self.assertEqual((sun.sprite, sun.flare, sun.sprite_size), ("sun_test", None, 28.5))
+        self.assertEqual(sun.flare_sizes, (357.75, 606.75))
+        self.assertEqual((sun.flare_cosines, sun.flare_max_alpha), ((0.125, 1), 0.625))
+        self.assertEqual(
+            (sun.flare_fade_ms, sun.blind_fade_ms, sun.glare_fade_ms),
+            ((260, 299), (500, 1000), (776, 3000)),
+        )
+        self.assertEqual((sun.blind_cosines, sun.blind_max_darken), ((0.5, 0.875), 0.375))
+        self.assertEqual((sun.glare_cosines, sun.glare_max_lighten), ((0.9375, 0.9921875), 0.4375))
+        self.assertEqual(sun.direction, (-0.5, 0.25, 0.75))
 
     def test_one_gfx_map_is_needed(self) -> None:
         loaded = world()
