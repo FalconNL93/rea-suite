@@ -23,6 +23,7 @@ package.json            rea-agents (npm)
 .npmrc                  npm installs only releases a week old (rea-agents exempt)
 bin/rea-suite           setup / select / update / doctor / reinstall / status (Linux, macOS)
 bin/rea                 REA with the suite environment (used for MCP)
+                        (`rea-suite mcp`: the suite's own MCP server, beside it)
 bin/rea-ghidra          headless Ghidra: analyze once, decompile, xrefs, function list
 common/
   env.sh                shared environment (runtimes, PATH, GHIDRA_INSTALL_DIR, REA_*)
@@ -32,6 +33,7 @@ common/
   rea_suite/            `rea-tools` (tools.yml installer), components, `diec`
   ghidra_scripts/       headless Ghidra scripts used by rea-ghidra
   frida/                Frida scripts for `rea-suite frida`: passive observer, write guard
+  perfetto/             the image of `rea-suite perfetto view` (the Perfetto UI on 127.0.0.1)
 platforms/
   linux/                bootstrap.sh, apt package list
   macos/                bootstrap.sh, Brewfile
@@ -166,7 +168,7 @@ REA_SUITE_COMPONENTS="build steam"
 | `hardware` | no | sigrok-cli for logic analyzer recordings (Linux, macOS) |
 | `angr` | no | the angr framework (~1 GB) |
 | `steam` | no | SteamCMD and Steamless (Windows) |
-| `porting` | no | porting old Windows games: Wine + winedbg, rr, perf + hotspot (Linux), samply, Tracy, WinDbg and the ViGEmBus driver (Windows) ([Porting old games](#porting-old-games); Wine is over 1 GB) |
+| `porting` | no | porting old Windows games: Wine + winedbg, rr, perf + hotspot (Linux), samply, Tracy, Perfetto, WinDbg and the ViGEmBus driver (Windows) ([Porting old games](#porting-old-games); Wine is over 1 GB) |
 | `dos` | no | DOS games: DOSBox-X with its debugger for `rea-suite dosbox`; built from source on Linux (with component `build`), the release on macOS and Windows ([port tools](docs/PORT-TOOLS.md#dos-programs-rea-suite-dosbox)) |
 | `playstation` | no | PS1/PS2 disc preparation (CD and DVD rebuilds), chdman, Ghidra console loaders, jPSXdec, the PCSX-Redux and PCSX2 emulators ([tools](docs/PLAYSTATION.md), routes for [PS1](docs/PS1.md) and [PS2](docs/PS2.md)) |
 | `decomp` | no | decompilation projects: splat (split MIPS executables) and objdiff (match objects against the original) |
@@ -471,6 +473,7 @@ been run on macOS arm64 and Linux x86_64 (WSL2, 2026-11-03); Windows execution r
 | Tool | What it is for | Source |
 | --- | --- | --- |
 | REA (`rea`) | One CLI and MCP server that lets an agent drive the tools below (Ghidra, Kuna, JADX, ILSpy, tshark, mitmproxy, pwndbg, ...) and report evidence | npm `rea-agents` |
+| rea-suite MCP (`rea-suite mcp`) | The suite's own MCP server for what REA does not cover: `inspect_perfetto_trace` ([Perfetto recordings](#perfetto-recordings-a-local-viewer-and-reports-for-agents)); `rea-suite agents` registers it | this repo |
 
 ### Static analysis: disassemble, decompile, inspect
 
@@ -589,6 +592,7 @@ been run on macOS arm64 and Linux x86_64 (WSL2, 2026-11-03); Windows execution r
 | hotspot | View perf recordings: flame graphs, callers and callees, timeline (Linux; component `porting`) | tools.yml (AppImage) |
 | samply | Sampling profiles on every platform in one command, shown in the Firefox Profiler; reads perf map files for generated code and imports `perf.data` (component `porting`) | tools.yml (pinned, SHA-256 from its release) |
 | Tracy (`tracy-profiler`, `tracy-capture`) | Frame profiler for code you instrument: the native rewrite or the recompiled game (component `porting`) | tools.yml |
+| Perfetto (`trace_processor_shell`, the UI) | winrt's game recordings (`.pftrace`): the Perfetto UI served on 127.0.0.1 with no telemetry, SQL reports for agents (`rea-suite perfetto`, MCP `inspect_perfetto_trace`) (component `porting`; [below](#perfetto-recordings-a-local-viewer-and-reports-for-agents)) | tools.yml (pinned, one release for both) |
 | DOSBox-X | Run DOS games and their installers, with its debugger (breakpoints on interrupts, memory, CPU logs); `rea-suite dosbox` drives it (component `dos`) | tools.yml (release on macOS and Windows; built from the release's source on Linux, whose packages lack the debugger) |
 | Ghidra FunctionID for old MSVC | Names the C runtime's functions in old games; Ghidra ships Visual C++ 4.2 and 2003-2010, VC6 you build from your own copy ([below](#functionid-for-visual-c-60)) | Ghidra (built in) |
 | `rea-suite functions` | A port's index of identified functions (no game bytes) and the gate that checks the executable still matches it; x86/x64 PE and Xbox 360 images ([below](#function-index-and-gate)) | this repo |
@@ -693,6 +697,75 @@ SSD: [PC-WIN32.md](docs/PC-WIN32.md#8-profiling-the-port).
 Tracy is for code you instrument yourself: build the native rewrite with Tracy's client
 (its source at the same tag as `tracy-profiler`), then connect `tracy-profiler` or record
 with `tracy-capture -o run.tracy`.
+
+### Perfetto recordings: a local viewer and reports for agents
+
+winrt's game recordings (`.pftrace`, winrt's docs/RECORDING.md) are Perfetto traces. The suite opens
+them without ui.perfetto.dev: the Perfetto UI of one pinned release, served on this computer, and
+Perfetto's trace processor of the same release for SQL reports (component `porting`, or
+`rea-suite tools install perfetto perfetto-ui`).
+
+```sh
+rea-suite perfetto view work/run.pftrace         # prints http://perfetto.localhost:10000/#!/?url=...
+rea-suite perfetto view --local                  # the same server without Docker
+rea-suite perfetto inspect work/run.pftrace      # summary: header, threads, channels, counters, findings
+rea-suite perfetto inspect work/run.pftrace --report hitches
+rea-suite perfetto inspect work/run.pftrace --report events --channel 'input.*' --start-ms 1200 --end-ms 1600
+rea-suite perfetto inspect work/run.pftrace --report sql --sql 'select name, count(*) from slice group by 1'
+```
+
+- **The viewer** (`view`) builds a small image (`common/perfetto/Dockerfile`: Python on Alpine, pinned
+  by digest) and runs it read-only, with no capabilities, published on 127.0.0.1 only; the UI and the
+  one trace are mounted read-only. Without Docker (or with `--local`) the same server
+  (`common/rea_suite/perfetto_serve.py`, the standard library only) runs directly on 127.0.0.1. The
+  trace opens from the same origin (`#!/?url=`); Ctrl+C stops it. Only the trace given is served.
+- **No telemetry, in three layers.** (1) The origin is `perfetto.localhost`: the UI turns Google
+  Analytics on only for `*.perfetto.dev`, `localhost` and `127.0.0.1` (`create_embedder.ts`), so a
+  request for those is redirected there. (2) A script the server puts first in `index.html` sets the
+  UI's "Enable UI telemetry" setting (`analyticsEnable`) off. (3) Every answer carries a
+  Content-Security-Policy that allows the page's own origin only, plus trace_processor's RPC on
+  127.0.0.1:9001: a request to any other host is blocked before it leaves, also one a later release
+  adds. A Host header for another name is refused (DNS rebinding).
+- **What the v59.1 UI calls outside** (read in its `frontend_bundle.js`, 2026-12-10): on every load,
+  the legacy userscript for Google's own users
+  (`https://storage.cloud.google.com/perfetto-ui-internal/internal-data-v1/amalgamated.js`,
+  `legacy_userscript.ts`): blocked by layer 3. Only for ui.perfetto.dev and localhost origins: Google
+  Analytics (`googletagmanager.com`, `google-analytics.com`) and an extension server on
+  `perfetto-gae-internal.googleplex.com`: not reached here (layer 1). On a user's action only: the
+  example traces and trace sharing (`storage.googleapis.com`, `www.googleapis.com`), extension servers
+  the user adds (GitHub), the AI assistant (`generativelanguage.googleapis.com`): blocked by layer 3, so
+  those buttons do not work here. The probe of `127.0.0.1:9001/status` is local. Fonts are bundled.
+  The URL list shows no error reporting or version check that calls out.
+- **The headless test** (`REA_PERFETTO_UI_INTEGRATION=1 node --test common/perfetto-ui.test.mjs`, with
+  `REA_PERFETTO_UI_DOCKER=1` for the container) loads the UI in headless Chrome, opens a recording
+  built like winrt's, and fails when any request to another host reaches the network, when a new
+  outside call appears (even one the policy blocks), or when Analytics starts. Run it on every move of
+  the pin. It passed on 2026-12-10 with v59.1, local and in Docker.
+- **Reports for agents**: `rea-suite mcp` is the suite's own MCP server (stdio), registered by
+  `rea-suite agents` as `rea-suite` beside REA's `rea` (Claude Code, Codex and Gemini through their
+  `mcp add`; another agent gets the command to add by hand). Its tool `inspect_perfetto_trace` takes
+  an absolute `path` and a `report`: `summary` (the default), `frames` (percentiles, the worst
+  frames), `hitches` (frames over max(50 ms, 3 x the median) and the slices on any thread during
+  each), `input` (gaps of 250 ms to 5 s in the mouse's `motion` events), `events` (a channel's events
+  in a time range, with their fields), `findings` (the recording's `<name>.findings.txt`), `tables`, and
+  `sql`. Times are milliseconds from the trace's start; the SQL it ran is in the result's `evidence`,
+  and the result is marked as the target's content. `rea-suite perfetto inspect` gives the same JSON.
+- **Large traces**: the UI's WASM engine stops near 2 GB. Run `trace_processor_shell --httpd
+  <trace>` (127.0.0.1:9001) and reload the UI: it offers to use it, and the policy allows it.
+- **macOS**: `trace_processor_shell` is the release's mac-arm64 build. Docker Desktop is optional;
+  without it `view` serves with `--local`. **Steam Deck**: the suite runs in its distrobox, where
+  Docker is usually missing, so `view` falls back to `--local`; open the printed address in the
+  Deck's browser. **Windows**: the same commands through `platforms/windows/rea-suite.ps1`, untested.
+  Chrome treats `*.localhost` as this computer and as a secure context (the service worker
+  registers, checked headless); Firefox resolves it to loopback too, not checked here.
+
+Sources, read 2026-12-10: Perfetto's [Embedding the Perfetto UI](https://perfetto.dev/docs/visualization/embedding-the-ui)
+(each release's `perfetto-ui.zip` is the ui.perfetto.dev build; serve it at an origin's root, `.wasm`
+as `application/wasm`, no special headers), [Deep linking to the Perfetto UI](https://perfetto.dev/docs/visualization/deep-linking-to-perfetto-ui)
+(`?url=`, postMessage), the [v59.1 release](https://github.com/google/perfetto/releases/tag/v59.1)
+(assets and their SHA-256 digests), `trace_processor_shell help agent` and `help query` (v59.1), and
+the UI bundle itself (`create_embedder.ts`, `perfetto_ui_embedder.ts`, the `analyticsEnable` setting,
+`legacy_userscript.ts`, the page's own CSP). Perfetto is Apache 2.0.
 
 ### Other platforms
 

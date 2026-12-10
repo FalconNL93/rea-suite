@@ -1,0 +1,3 @@
+# The build context is common/rea_suite; the image needs only the server.
+*
+!perfetto_serve.py

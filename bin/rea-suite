@@ -71,6 +71,12 @@
 #                                            (DOS/4GW and other DOS extenders, VxDs, OS/2):
 #                                            header, objects, fixups; an object or the image
 #                                            with its fixups applied; the DOS services it uses
+#   rea-suite perfetto view [trace]        the Perfetto UI (pinned release) on 127.0.0.1, in Docker
+#                                            or --local; no request to an outside host
+#   rea-suite perfetto inspect <trace> ...  a Perfetto trace (.pftrace) through trace_processor:
+#                                            summary, frames, hitches, input, events, sql (--help)
+#   rea-suite mcp                           the suite's own MCP server (stdio): inspect_perfetto_trace;
+#                                            rea-suite agents registers it beside rea
 #   rea-suite frida <script.js> --pid|--name|--spawn ...  run a Frida script (common/frida/:
 #                                            observer, write guard) and log it as JSON lines
 #   rea-suite dosbox run|parse|compare|info ...  a DOS program in DOSBox-X, headless: its INT
@@ -683,6 +689,8 @@ case "$cmd" in
   yetibig) uv run --offline --no-sync common/rea_suite/yetibig.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   fastfile) uv run --offline --no-sync common/rea_suite/fastfile.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   le) uv run --offline --no-sync common/rea_suite/le.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
+  perfetto) uv run --offline --no-sync common/rea_suite/perfetto.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
+  mcp) exec uv run --offline --no-sync --quiet common/rea_suite/mcp_server.py "${args[@]}" ;;
   tools) rea-tools "${args[@]}" ;;
   clean) cmd_clean "${args[@]}" ;;
   lint) exec .githooks/lint.sh "${args[@]}" ;;

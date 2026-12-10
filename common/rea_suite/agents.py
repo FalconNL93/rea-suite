@@ -1,14 +1,16 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Agents on this machine and their REA setup: the rea MCP server and the REA skill.
+"""Agents on this machine and their REA setup: the rea MCP server, the suite's own (rea-suite) and
+the REA skill.
 
 Runs standalone (`uv run common/rea_suite/agents.py ...`) from bin/rea-suite and
 platforms/windows/rea-suite.ps1, with the suite environment loaded.
 
   list                 detected agents: name, state (ok | missing | foreign | stale), command
-  register [agent...]  point the rea MCP server at the suite launcher and refresh the
-                       REA skill; default: every detected agent
+  register [agent...]  point the rea MCP server at the suite launcher, register the suite's
+                       own MCP server (rea-suite mcp) and refresh the REA skill; default:
+                       every detected agent
   skills               refresh the REA skill for every detected agent
   launch <prompt>      start an interactive agent session with that prompt: REA_SUITE_AGENT
                        (any command; the prompt is appended), else the first CLI found in
@@ -51,6 +53,70 @@ else:
     LAUNCHER = [str(ROOT / "bin" / "rea"), "mcp"]
     # bin/rea runs rea-suite agents after a setup; this keeps our own setups from doing that
     os.environ["REA_SUITE_AGENTS"] = "1"
+
+# The suite's own MCP server (common/rea_suite/mcp_server.py: tools REA does not have), registered as
+# `rea-suite` beside `rea`. rea-agents' writer knows only its own server, so each agent's own
+# `mcp add` registers it: remove (when there) and add, which makes a rerun repair it. An agent with no
+# such command gets a note with the command to add by hand.
+SUITE_SERVER = "rea-suite"
+if WINDOWS:
+    SUITE_LAUNCHER = [
+        "pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+        str(ROOT / "platforms" / "windows" / "rea-suite.ps1"), "mcp",
+    ]  # fmt: skip
+else:
+    SUITE_LAUNCHER = [str(ROOT / "bin" / "rea-suite"), "mcp"]
+SUITE_MCP_ADD = {
+    "claude": (
+        ["claude", "mcp", "remove", "--scope", "user", SUITE_SERVER],
+        ["claude", "mcp", "add", "--scope", "user", SUITE_SERVER, "--", "{command}"],
+    ),
+    "codex": (
+        ["codex", "mcp", "remove", SUITE_SERVER],
+        ["codex", "mcp", "add", SUITE_SERVER, "--", "{command}"],
+    ),
+    "gemini": (
+        ["gemini", "mcp", "remove", "--scope", "user", SUITE_SERVER],
+        ["gemini", "mcp", "add", "--scope", "user", SUITE_SERVER, "{command}"],
+    ),
+}
+
+
+def suite_server_commands(agent: str) -> list[list[str]] | None:
+    """The remove and add commands that register the suite's server for one agent, or None."""
+    if agent not in SUITE_MCP_ADD:
+        return None
+    out = []
+    for template in SUITE_MCP_ADD[agent]:
+        cmd: list[str] = []
+        for arg in template:
+            cmd += SUITE_LAUNCHER if arg == "{command}" else [arg]
+        out.append(cmd)
+    return out
+
+
+def register_suite_server(names: list[str]) -> list[str]:
+    """Register the suite's MCP server for each agent; notes for the ones done by hand."""
+    step(f"{SUITE_SERVER} MCP server for {' '.join(names)}")
+    notes = []
+    for name in names:
+        commands = suite_server_commands(name)
+        if commands is None or not shutil.which(commands[1][0]):
+            notes.append(
+                f"{name}: add the MCP server {SUITE_SERVER} by hand: {' '.join(SUITE_LAUNCHER)}"
+            )
+            continue
+        remove, add = commands
+        run(*remove, check=False)
+        result = run(*add, check=False)
+        if result.returncode != 0:
+            notes.append(
+                f"{name}: {' '.join(add)} failed: {(result.stderr or result.stdout).strip()}"
+            )
+        else:
+            print(f"  {name}: {SUITE_SERVER} starts {' '.join(SUITE_LAUNCHER)}")
+    return notes
+
 
 # Agent CLIs that take a first prompt and stay interactive, in order of preference; the
 # prompt replaces {prompt}. Another agent works through REA_SUITE_AGENT.
@@ -200,6 +266,7 @@ def cmd_register(args: argparse.Namespace) -> None:
         sys.exit(f"not detected on this machine: {' '.join(unknown)}")
     step(f"rea MCP server for {' '.join(names)}")
     notes = [n for n in (register(found[name], bool(args.agents)) for name in names) if n]
+    notes += register_suite_server(names)
     skills(names)
     for note in notes:
         print(f"\033[33mnote:\033[0m {note}")

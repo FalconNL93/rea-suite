@@ -7,7 +7,7 @@
     .\platforms\windows\rea-suite.ps1 winget         # install winget packages (base + components)
     .\platforms\windows\rea-suite.ps1 update         # runtimes, winget, uv.lock, rea-agents, tools.yml, REA skill
     .\platforms\windows\rea-suite.ps1 update --ai    # an agent checks compatibility, proposes the plan, applies it
-    .\platforms\windows\rea-suite.ps1 agents [agent...]  # rea MCP + REA skill for every detected agent
+    .\platforms\windows\rea-suite.ps1 agents [agent...]  # rea MCP, the suite's rea-suite MCP + REA skill for every detected agent
     .\platforms\windows\rea-suite.ps1 playstation [options]  # prepare PS1/PS2 projects
     .\platforms\windows\rea-suite.ps1 playstation drive <script> --port N  # drive a PSXRecomp game through its debug server
     .\platforms\windows\rea-suite.ps1 playstation lba-table <exe|ram> --disc <image>  # a PS1 game's (LBA, size) tables of disc files
@@ -23,6 +23,8 @@
     .\platforms\windows\rea-suite.ps1 census from-frida <log> --exe <exe>  # a runtime census of the imports a run reached
     .\platforms\windows\rea-suite.ps1 census isa <binary>  # x86/x64 extensions a PE or ELF uses, CPUID probes, vendor checks
     .\platforms\windows\rea-suite.ps1 zar info|list|extract <archive> ...  # ZArchive .zar/.wua: list, extract the files named
+    .\platforms\windows\rea-suite.ps1 perfetto view [trace] | inspect <trace> ...  # the Perfetto UI on 127.0.0.1; a trace's reports (trace_processor)
+    .\platforms\windows\rea-suite.ps1 mcp          # the suite's own MCP server (inspect_perfetto_trace), registered by agents
     .\platforms\windows\rea-suite.ps1 rmdp list|extract|find|inner <index.bin> ...  # Remedy packages
     .\platforms\windows\rea-suite.ps1 yetibig info|list|blob|diff|refs|check <Yeti.big> ...  # YETI engine archives (Lost: Via Domus, GRAW)
     .\platforms\windows\rea-suite.ps1 fastfile info|list|extract <file.ff> ...  # IW engine fastfiles (CoD4 PC)
@@ -45,7 +47,7 @@
 #>
 #Requires -Version 7
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'yetibig', 'fastfile', 'le', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
+    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'yetibig', 'fastfile', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
     [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -258,6 +260,8 @@ switch ($Command) {
     'yetibig' { & uv run --offline --no-sync common\rea_suite\yetibig.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'fastfile' { & uv run --offline --no-sync common\rea_suite\fastfile.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'le' { & uv run --offline --no-sync common\rea_suite\le.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
+    'perfetto' { & uv run --offline --no-sync common\rea_suite\perfetto.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
+    'mcp' { & uv run --offline --no-sync --quiet common\rea_suite\mcp_server.py @Rest; exit $LASTEXITCODE }
     'analyze' { & uv run --offline --no-sync common\rea_suite\analyze.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'reinstall' {
         foreach ($what in $Rest) {

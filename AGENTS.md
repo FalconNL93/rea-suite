@@ -99,6 +99,11 @@ installation.
 ## Reverse engineering with the suite
 
 * REA is the agent's front door (`rea-suite agents` registers it); its skill covers the workflow.
+* What REA cannot do and the suite can goes into the suite's own MCP server, `rea-suite mcp`
+  (`common/rea_suite/mcp_server.py`, registered as `rea-suite` by `rea-suite agents`): a tool is a
+  `Tool` in its list, backed by the same function as its `rea-suite` command, with unit tests, and
+  its result marked as the target's content. Today: `inspect_perfetto_trace` (Perfetto traces,
+  winrt's recordings: start with `report=summary`).
 * For scripted Ghidra work use `rea-ghidra` (analyze once, then `decomp`, `xrefs`, `functions`;
   `--project` for a port's own project, whose names `analyze --force` keeps);
   add new headless scripts to `common/ghidra_scripts/` with a usage line at the top. Every

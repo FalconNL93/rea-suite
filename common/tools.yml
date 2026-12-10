@@ -888,6 +888,34 @@ tools:
       windows:
         samply: '**/samply.exe'
 
+  # Perfetto: trace_processor_shell answers SQL over a trace (.pftrace, winrt's game recordings;
+  # Chrome JSON and systrace too), and `rea-suite perfetto` reads a trace with it. Pinned: the UI
+  # below must be the same release, and `rea-suite perfetto` was checked with this one
+  # (v59.1 is the newest release on 2026-12-10). Both entries move together; a test holds it.
+  perfetto:
+    github: google/perfetto
+    version: v59.1
+    assets:
+      linux: '^linux-amd64\.zip$'
+      macos: '^mac-arm64\.zip$'
+      windows: '^windows-amd64\.zip$'
+    bin:
+      linux:
+        trace_processor_shell: '**/trace_processor_shell'
+      macos:
+        trace_processor_shell: '**/trace_processor_shell'
+      windows:
+        trace_processor_shell: '**/trace_processor_shell.exe'
+
+  # The Perfetto UI as the release built it for ui.perfetto.dev (static files, WASM, a service
+  # worker), served on 127.0.0.1 by `rea-suite perfetto view`: no external host. The same
+  # release as `perfetto` above.
+  perfetto-ui:
+    github: google/perfetto
+    version: v59.1
+    assets:
+      any: ['^perfetto-ui\.zip$']
+
   # Graphics traces of the original and the port (component porting). apitrace records and
   # replays Direct3D 7-11, DirectDraw and OpenGL calls: what an old game draws, which RenderDoc
   # does not take. Windows gets both builds: a 32-bit game is traced with the win32 one (its
