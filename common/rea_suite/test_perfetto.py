@@ -296,11 +296,16 @@ class McpTests(unittest.TestCase):
 
 class AgentRegistrationTests(unittest.TestCase):
     def test_claude_and_codex_get_remove_then_add_with_the_suite_launcher(self):
-        remove, add = agents.suite_server_commands("claude")
+        remove, add = agents.suite_server_commands("claude_code")
         self.assertEqual(remove[:3], ["claude", "mcp", "remove"])
         self.assertEqual(add[-len(agents.SUITE_LAUNCHER) :], agents.SUITE_LAUNCHER)
         self.assertIn("rea-suite", add)
         self.assertIsNotNone(agents.suite_server_commands("codex"))
+
+    def test_the_table_uses_rea_agents_client_names(self):
+        # rea-agents reports claude_code and gemini_cli; "claude" skipped Claude Code without a word.
+        self.assertIsNotNone(agents.suite_server_commands("gemini_cli"))
+        self.assertIsNone(agents.suite_server_commands("claude"))
 
     def test_an_agent_without_mcp_add_gets_none(self):
         self.assertIsNone(agents.suite_server_commands("unknown-agent"))

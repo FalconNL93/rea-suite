@@ -66,8 +66,9 @@ if WINDOWS:
     ]  # fmt: skip
 else:
     SUITE_LAUNCHER = [str(ROOT / "bin" / "rea-suite"), "mcp"]
+# Keyed by rea-agents' client names (claude_code, codex, gemini_cli), as agents() reports them.
 SUITE_MCP_ADD = {
-    "claude": (
+    "claude_code": (
         ["claude", "mcp", "remove", "--scope", "user", SUITE_SERVER],
         ["claude", "mcp", "add", "--scope", "user", SUITE_SERVER, "--", "{command}"],
     ),
@@ -75,7 +76,7 @@ SUITE_MCP_ADD = {
         ["codex", "mcp", "remove", SUITE_SERVER],
         ["codex", "mcp", "add", SUITE_SERVER, "--", "{command}"],
     ),
-    "gemini": (
+    "gemini_cli": (
         ["gemini", "mcp", "remove", "--scope", "user", SUITE_SERVER],
         ["gemini", "mcp", "add", "--scope", "user", SUITE_SERVER, "{command}"],
     ),
