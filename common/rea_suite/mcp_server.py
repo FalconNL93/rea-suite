@@ -163,6 +163,6 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     # Through the package, so a tool's ToolError is this module's class, not __main__'s.
-    from rea_suite.mcp_server import main as package_main
+    from rea_suite.mcp_server import main as package_main  # noqa: PLW0406 (the self-import is the point)
 
     raise SystemExit(package_main())
