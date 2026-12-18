@@ -195,8 +195,9 @@ Facts: free60's STFS and GPD pages and Xenia Canary's `stfs_xbox.h`, `stfs_conta
 `svod_container_device.cc` (BSD-3). Velocity and XGDTool are GPL and were not read.
 
 Checked so far (2026-12-18) on packages built in the tests only, to those sources' layouts: read-only
-and read/write volumes, one to three hash levels, every SVOD layout, two data files. No real package
-was at hand. `REA_XBOX360_PACKAGE_SAMPLE=<package or Games on Demand folder>` runs the reader on a
+and read/write volumes, one to three hash levels, every SVOD layout, two data files. On real packages
+(2026-12-18): an arcade title (LIVE, 1.4 GB, its files listed) and a marketplace package (LIVE, 1.2 MB,
+`--verify`: 292 blocks and 3 tables, none bad). No real Games on Demand (SVOD) folder was at hand. `REA_XBOX360_PACKAGE_SAMPLE=<package or Games on Demand folder>` runs the reader on a
 real one (list, read the first file, verify an STFS volume) and, when
 [acceleration](https://github.com/landaire/acceleration) (MIT or Apache-2.0, not installed by the
 suite) is on PATH, compares that file with its extraction. Run it on the first real package before
@@ -434,7 +435,7 @@ xbox360 check` and `REA_XBOX360_INTEGRATION=1` passed with it.
 - An audio converter for XMA of the route's own: vgmstream reads XMA and comes with the components
   `playstation` and `gamecube` (`vgmstream-cli`, `common/tools.yml`), but no Xbox 360 component or
   `rea-suite` command brings it yet.
-- The package readers checked on real packages (above); the SVOD hash tables and the packages'
+- The SVOD reader checked on a real Games on Demand folder; the SVOD hash tables and the packages'
   signatures verified; FATX (a console drive's own file system); PEC files (avatar awards).
 - REA cannot open an XEX.
 
