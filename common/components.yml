@@ -87,6 +87,12 @@ components:
     brew: [rom-tools]
     tools: [mkpsxiso, mkps2iso, jpsxdec, pcsx-redux, pcsx2, mame-chdman, vgmstream]
 
+  media:
+    description: Game video and audio to files a player opens (rea-suite media, docs/MEDIA.md) - FFmpeg and ffprobe (Bink 1, Smacker, RoQ, PS1 STR, PS2 PSS; static builds, ~530 MB) and vgmstream (XMA, ADX, VAG, XWB, FSB, Wwise)
+    # FFmpeg-Builds has no macOS build
+    brew: [ffmpeg]
+    tools: [ffmpeg, vgmstream]
+
   decomp:
     description: Decompilation projects - splat (split a MIPS executable into assembly and data; PS1, PS2, N64, PSP) and objdiff (match compiled objects against the original, function by function)
     # splat pins PyYAML, tqdm and colorama exactly, so it gets an environment of its own.

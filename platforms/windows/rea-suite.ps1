@@ -27,6 +27,7 @@
     .\platforms\windows\rea-suite.ps1 mcp          # the suite's own MCP server (inspect_perfetto_trace), registered by agents
     .\platforms\windows\rea-suite.ps1 rmdp list|extract|find|inner <index.bin> ...  # Remedy packages
     .\platforms\windows\rea-suite.ps1 bullfrog rnc info|unpack <file> | sprites list|export <tab> ...  # Bullfrog's DOS games: RNC unpacked, .TAB/.DAT sprites as PNG
+    .\platforms\windows\rea-suite.ps1 media info|convert <file> [-o out] | formats  # game video and audio by FFmpeg or vgmstream, picked by the file (component media)
     .\platforms\windows\rea-suite.ps1 yetibig info|list|blob|diff|refs|check <Yeti.big> ...  # YETI engine archives (Lost: Via Domus, GRAW)
     .\platforms\windows\rea-suite.ps1 fastfile info|list|extract <file.ff> ...  # IW engine fastfiles (CoD4 PC)
     .\platforms\windows\rea-suite.ps1 unreal package info|decompress|names|imports|exports|props|extract|actors <file> ...  # Unreal Engine 1, 2, 2.5 and 3 packages (PC, Xbox 360)
@@ -53,7 +54,7 @@
 #>
 #Requires -Version 7
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'bullfrog', 'yetibig', 'fastfile', 'unreal', 'ue3', 'idtech', 'build', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
+    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'bullfrog', 'media', 'yetibig', 'fastfile', 'unreal', 'ue3', 'idtech', 'build', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
     [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -264,6 +265,7 @@ switch ($Command) {
     'zar' { & uv run --offline --no-sync common\rea_suite\zar.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'rmdp' { & uv run --offline --no-sync common\rea_suite\rmdp.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'bullfrog' { & uv run --offline --no-sync common\rea_suite\bullfrog.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
+    'media' { & uv run --offline --no-sync common\rea_suite\media.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'yetibig' { & uv run --offline --no-sync common\rea_suite\yetibig.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'fastfile' { & uv run --offline --no-sync common\rea_suite\fastfile.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     { $_ -in 'unreal', 'ue3' } { & uv run --offline --no-sync common\rea_suite\unreal.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }

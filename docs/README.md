@@ -32,6 +32,8 @@ From an original game to what a port, a decompilation or a recompilation needs.
 
 - [PORT-TOOLS.md](PORT-TOOLS.md): the suite's own port commands (`pe`, `rmdp`, `bullfrog`, `yetibig`,
   `le`, `frida`, `dosbox`, `pad`, `run`).
+- [MEDIA.md](MEDIA.md): game video and audio with `rea-suite media` (FFmpeg and vgmstream, picked by
+  the file), the table of formats and the known gaps (Bink 2, CRI USM).
 - [PLAYSTATION.md](PLAYSTATION.md): the PlayStation tools, the `playstation` command, and what the
   communities use.
 - [GAME-ARCHIVES.md](GAME-ARCHIVES.md): Xbox disc images, ZAR and WUA archives, QuickBMS.

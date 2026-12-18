@@ -282,10 +282,10 @@ tools:
       windows:
         pcsx2: pcsx2-qt.exe
 
-  # Per-function match of a decompilation's objects against the original (MIPS, PPC, x86,
-  # ARM); the CLI for scripts and CI, the GUI to work in (component decomp).
-  # Game audio to WAV: DSP ADPCM (.dsp, .brstm, .bcstm), PS VAG/VAB, and thousands more formats;
-  # optional gamecube and playstation components. ISC-style license.
+  # --- component: media (rea-suite media, docs/MEDIA.md) ---
+
+  # Game audio to WAV: DSP ADPCM (.dsp, .brstm, .bcstm), PS VAG/VAB, XMA, ADX, XWB, FSB, Wwise and
+  # thousands more formats; components media, gamecube and playstation. ISC-style license.
   vgmstream:
     github: vgmstream/vgmstream
     version: latest
@@ -300,6 +300,33 @@ tools:
       windows:
         vgmstream-cli: vgmstream-cli.exe
 
+  # FFmpeg and ffprobe: game video and audio (Bink 1, Smacker, RoQ, PS1 STR, PS2 PSS) to files a
+  # player opens. Static builds of the 9.1 release branch from FFmpeg-Builds (BtbN's, which
+  # ffmpeg.org's download page names for Linux and Windows). Pinned to a month's last build:
+  # those stay for two years, a daily build goes after 14 days. To move the pin, take a newer
+  # month's last build: the tag and both sums. The GPL variant, run as a program of its own.
+  # Three static programs of 170 MB each, so a component. No macOS build there: the component
+  # brings Homebrew's ffmpeg.
+  ffmpeg:
+    github: FFmpeg-Builds/FFmpeg-Builds
+    version: autobuild-2026-11-30-12-45
+    assets:
+      linux: '^ffmpeg-n9\.1-.*-linux64-gpl-9\.1\.tar\.xz$'
+      windows: '^ffmpeg-n9\.1-.*-win64-gpl-9\.1\.zip$'
+    sha256:
+      ffmpeg-n9.1-7-gb19b76de55-linux64-gpl-9.1.tar.xz: 1baa4ab43583a6c9882e7c7e61ed3bf16f8f09254c9a4265d616c30fe1fdf173
+      ffmpeg-n9.1-7-gb19b76de55-win64-gpl-9.1.zip: 9eed0a1d7afe36f2ecb44c03104a545c62ef87cc017f7d862ea18bffe0204a14
+    strip: 1
+    bin:
+      linux:
+        ffmpeg: bin/ffmpeg
+        ffprobe: bin/ffprobe
+      windows:
+        ffmpeg: bin/ffmpeg.exe
+        ffprobe: bin/ffprobe.exe
+
+  # Per-function match of a decompilation's objects against the original (MIPS, PPC, x86,
+  # ARM); the CLI for scripts and CI, the GUI to work in (component decomp).
   objdiff:
     github: encounter/objdiff
     version: latest

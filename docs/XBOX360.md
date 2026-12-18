@@ -301,6 +301,8 @@ UI, `NetDll_*` sockets, `Xex*` module loading) and note which the runtime alread
   D3D routines was the larger job.
 - **Audio**: XMA contexts and `XAudio*`; middleware sits on top (CoD3: FMOD Ex 4.04.18). rexglue decodes
   XMA through FFmpeg.
+  To listen to a game's own files, `rea-suite media convert` turns an XMA file or one stream of an XWB or
+  FSB bank into WAV with vgmstream (component `media`, [MEDIA.md](MEDIA.md)).
 - **`XamLoaderLaunchTitle`** in the list means the game reboots itself to change mission or mode
   (step 6).
 
@@ -432,9 +434,6 @@ xbox360 check` and `REA_XBOX360_INTEGRATION=1` passed with it.
 - An `xbox360 info`-style identify step shared with the other platforms, and a census in one schema
   (the platform check of 2026-11-13, Part 3).
 - An oracle runner with sync points for Xenia Canary.
-- An audio converter for XMA of the route's own: vgmstream reads XMA and comes with the components
-  `playstation` and `gamecube` (`vgmstream-cli`, `common/tools.yml`), but no Xbox 360 component or
-  `rea-suite` command brings it yet.
 - The SVOD reader checked on a real Games on Demand folder; the SVOD hash tables and the packages'
   signatures verified; FATX (a console drive's own file system); PEC files (avatar awards).
 - REA cannot open an XEX.
