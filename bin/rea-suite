@@ -69,12 +69,14 @@
 #   rea-suite fastfile info|list|extract <file.ff> ...  IW engine fastfiles (CoD4 PC): zone,
 #                                            asset list, raw files, string tables, localized
 #                                            strings (--help)
-#   rea-suite ue3 package info|decompress|names|imports|exports|props|extract|actors <file> ...
-#                                            Unreal Engine 3 packages (PC, Xbox 360): tables,
-#                                            an object's properties, a level's actors (--help)
-#   rea-suite ue3 gfx list|extract|tree|script <package or movie> ...  a UE3 game's Scaleform
+#   rea-suite unreal package info|decompress|names|imports|exports|props|extract|actors <file> ...
+#                                            Unreal Engine 1, 2, 2.5 and 3 packages (PC, Xbox
+#                                            360): tables, an object's properties, a level's
+#                                            actors (--help)
+#   rea-suite unreal gfx list|extract|tree|script <package or movie> ...  a UE3 game's Scaleform
 #                                            menus: the movies out, the placed clips with names
-#                                            and boxes, the ActionScript by FFDec (docs/UE3.md)
+#                                            and boxes, the ActionScript by FFDec (docs/UNREAL.md)
+#   rea-suite ue3 ...                        the older name of `rea-suite unreal`
 #   rea-suite idtech pk3|pak|wad|bsp|model info|list|extract <file> ...  id Tech game data
 #                                            (Doom, Quake 1 to 3, Call of Duty 1 and 2): pk3 and
 #                                            iwd in load order, PAK, WAD, a map's lumps and
@@ -704,7 +706,7 @@ case "$cmd" in
   rmdp) uv run --offline --no-sync common/rea_suite/rmdp.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   yetibig) uv run --offline --no-sync common/rea_suite/yetibig.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   fastfile) uv run --offline --no-sync common/rea_suite/fastfile.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
-  ue3) uv run --offline --no-sync common/rea_suite/ue3.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
+  unreal | ue3) uv run --offline --no-sync common/rea_suite/unreal.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   idtech) uv run --offline --no-sync common/rea_suite/idtech.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   build) uv run --offline --no-sync common/rea_suite/buildengine.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   le) uv run --offline --no-sync common/rea_suite/le.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;

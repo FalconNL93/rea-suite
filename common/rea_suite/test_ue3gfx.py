@@ -1,4 +1,4 @@
-"""The `rea-suite ue3 gfx` commands on a synthetic package built here: movie objects of two
+"""The `rea-suite unreal gfx` commands on a synthetic package built here: movie objects of two
 classes with their movies in `RawData`, an import from a movie of another package, and a script
 export through a stand-in for FFDec. No game data. Opt-in: REA_FFDEC_INTEGRATION=1 runs the
 installed FFDec on a synthetic movie."""
@@ -16,10 +16,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from rea_suite import test_swf, ue3, ue3gfx
+from rea_suite import test_swf, ue3gfx, unreal
 from rea_suite.test_swf import box
-from rea_suite.test_ue3pkg import Builder, compressed
-from rea_suite.test_ue3props import Tags
+from rea_suite.test_unrealpkg import Builder, compressed
+from rea_suite.test_unrealprops import Tags
 
 
 def importing_menu() -> bytes:
@@ -72,7 +72,7 @@ class Case(unittest.TestCase):
     def run_command(self, *args: str) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = ue3.main(["--caller-cwd", str(self.dir), "gfx", *args])
+            code = unreal.main(["--caller-cwd", str(self.dir), "gfx", *args])
         return code, out.getvalue(), err.getvalue()
 
     def extracted(self) -> None:
@@ -163,7 +163,7 @@ class Commands(Case):
             with self.subTest(args=args):
                 code, out, err = self.run_command(*args)
                 self.assertEqual((code, out, err.count("\n")), (2, "", 1))
-                self.assertTrue(err.startswith("ue3: "))
+                self.assertTrue(err.startswith("unreal: "))
 
 
 @unittest.skipUnless(os.name == "posix", "the stand-in for FFDec is a shell script")

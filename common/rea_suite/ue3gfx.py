@@ -32,9 +32,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from rea_suite import swf, ue3props
+from rea_suite import swf, unrealprops
 from rea_suite.text import printable
-from rea_suite.ue3pkg import Export, Package, Ue3Error
+from rea_suite.unrealpkg import Export, Package, UnrealError
 
 MOVIE_CLASSES = ("SwfMovie", "GFxMovieInfo", "FlashMovie")
 FFDEC_TIMEOUT = 900  # seconds; a menu's scripts take a few
@@ -46,10 +46,10 @@ SCRIPT_SUFFIXES = (".as", ".pcode", ".hex")
 
 def movie_bytes(package: Package, export: Export) -> bytes:
     """The movie of one object: its `RawData` property."""
-    properties = ue3props.decode(package, export)["properties"]
-    raw = ue3props.find(properties, "RawData")
+    properties = unrealprops.decode(package, export)["properties"]
+    raw = unrealprops.find(properties, "RawData")
     if not isinstance(raw, dict) or not raw.get("raw"):
-        raise Ue3Error(f"{export.name}: no RawData property with a movie in it")
+        raise UnrealError(f"{export.name}: no RawData property with a movie in it")
     return bytes.fromhex(raw["raw"])
 
 
@@ -61,8 +61,8 @@ def movies(package: Package, classes: tuple[str, ...] = MOVIE_CLASSES) -> list[d
     for number, export in enumerate(package.exports):
         if package.class_name(export).lower() not in wanted:
             continue
-        properties = ue3props.decode(package, export)["properties"]
-        raw = ue3props.find(properties, "RawData")
+        properties = unrealprops.decode(package, export)["properties"]
+        raw = unrealprops.find(properties, "RawData")
         if not isinstance(raw, dict) or not raw.get("raw"):
             continue
         data = bytes.fromhex(raw["raw"])
@@ -84,7 +84,7 @@ def movies(package: Package, classes: tuple[str, ...] = MOVIE_CLASSES) -> list[d
 def references(package: Package, properties: list[dict] | None) -> list[dict]:
     """What the movie needs, from `References`: each object's path and whether it is in this
     package (an export) or in another one (an import)."""
-    value = ue3props.find(properties, "References")
+    value = unrealprops.find(properties, "References")
     items = value.get("items", []) if isinstance(value, dict) else []
     out = []
     for item in items:
@@ -110,7 +110,7 @@ def pick(package: Package, rows: list[dict], spec: str) -> list[dict]:
     number = package.find_export(spec)
     hits = [r for r in rows if r["export"] == number]
     if not hits:
-        raise Ue3Error(f"export {number} {package.path(number + 1)} is no movie (`gfx list` names them)")  # fmt: skip
+        raise UnrealError(f"export {number} {package.path(number + 1)} is no movie (`gfx list` names them)")  # fmt: skip
     return hits
 
 
@@ -277,15 +277,15 @@ def export_scripts(movie: Path, folder: Path, pcode: bool = False, timeout: int 
     """The movie's ActionScript as files under `folder` (FFDec's layout: `scripts/`, with frame
     scripts by clip and frame and classes under `__Packages`); `pcode` gives the bytecode as
     text instead of decompiled source. FFDec gets a copy with Flash's signature. The files
-    written come back; a Ue3Error says why there are none."""
+    written come back; an UnrealError says why there are none."""
     command = ffdec_command()
     if command is None:
-        raise Ue3Error("FFDec is not installed: run `rea-suite tools install ffdec`")
+        raise UnrealError("FFDec is not installed: run `rea-suite tools install ffdec`")
     data = movie.read_bytes()
     try:
         swf.plain(data)  # FFDec's exit code is 0 for a file that is no movie
     except swf.SwfError as exc:
-        raise Ue3Error(f"{movie}: {exc}") from exc
+        raise UnrealError(f"{movie}: {exc}") from exc
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder, prefix=".movie-") as scratch:
         copy = Path(scratch, movie.stem + ".swf")
@@ -295,10 +295,10 @@ def export_scripts(movie: Path, folder: Path, pcode: bool = False, timeout: int 
             done = subprocess.run([*command, *fmt, "-export", "script", str(folder), str(copy)],
                                   capture_output=True, text=True, timeout=timeout, check=False)  # fmt: skip
         except subprocess.TimeoutExpired as exc:
-            raise Ue3Error(f"FFDec did not finish in {timeout} seconds") from exc
+            raise UnrealError(f"FFDec did not finish in {timeout} seconds") from exc
         except OSError as exc:
-            raise Ue3Error(f"FFDec does not start: {exc}") from exc
+            raise UnrealError(f"FFDec does not start: {exc}") from exc
     if done.returncode:
         last = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
-        raise Ue3Error(f"FFDec failed with exit code {done.returncode}: {last[0]}")
+        raise UnrealError(f"FFDec failed with exit code {done.returncode}: {last[0]}")
     return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix in SCRIPT_SUFFIXES)

@@ -951,9 +951,9 @@ tools:
         ksc: '**/bin/kaitai-struct-compiler.bat'
 
   # JPEXS Free Flash Decompiler: the ActionScript of a Flash or Scaleform movie as text, for
-  # `rea-suite ue3 gfx script` (docs/UE3.md). A program of its own (GPL-3): the suite runs its
+  # `rea-suite unreal gfx script` (docs/UNREAL.md). A program of its own (GPL-3): the suite runs its
   # command line and links or copies none of it (the owner, 2026-12-18). One zip for every
-  # platform, run on the suite's JDK. Pinned: version26.6.0 is the release `ue3 gfx script` was
+  # platform, run on the suite's JDK. Pinned: version26.6.0 is the release `unreal gfx script` was
   # checked with; the SHA-256 is the one GitHub publishes for the asset.
   ffdec:
     github: jindrapetrik/jpexs-decompiler

@@ -35,9 +35,10 @@ From an original game to what a port, a decompilation or a recompilation needs.
 - [PLAYSTATION.md](PLAYSTATION.md): the PlayStation tools, the `playstation` command, and what the
   communities use.
 - [GAME-ARCHIVES.md](GAME-ARCHIVES.md): Xbox disc images, ZAR and WUA archives, QuickBMS.
-- [UE3.md](UE3.md): Unreal Engine 3 game data with `rea-suite ue3 package` (tables, an object's
-  properties, a level's actors; PC and Xbox 360 packages) and its Scaleform menus with
-  `rea-suite ue3 gfx` (the movies, the placed clips with names and boxes, the ActionScript).
+- [UNREAL.md](UNREAL.md): Unreal Engine game data with `rea-suite unreal package` (tables, an
+  object's properties, a level's actors; packages of Unreal Engine 1, 2, 2.5 and 3, PC and Xbox 360)
+  and an Unreal Engine 3 game's Scaleform menus with `rea-suite unreal gfx` (the movies, the placed
+  clips with names and boxes, the ActionScript). `rea-suite ue3` is the older name.
 - [IDTECH.md](IDTECH.md): id Tech game data with `rea-suite idtech` (pk3, iwd, PAK and WAD archives, a map's
   lumps and entities, MD2 and MD3 models; Doom, Quake 1 to 3, Call of Duty 1 and 2).
 - [BUILD.md](BUILD.md): Build engine game data with `rea-suite build` (GRP archives, ART tiles to PNG, a MAP's

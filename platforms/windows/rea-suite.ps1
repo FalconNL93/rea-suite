@@ -28,8 +28,9 @@
     .\platforms\windows\rea-suite.ps1 rmdp list|extract|find|inner <index.bin> ...  # Remedy packages
     .\platforms\windows\rea-suite.ps1 yetibig info|list|blob|diff|refs|check <Yeti.big> ...  # YETI engine archives (Lost: Via Domus, GRAW)
     .\platforms\windows\rea-suite.ps1 fastfile info|list|extract <file.ff> ...  # IW engine fastfiles (CoD4 PC)
-    .\platforms\windows\rea-suite.ps1 ue3 package info|decompress|names|imports|exports|props|extract|actors <file> ...  # Unreal Engine 3 packages (PC, Xbox 360)
-    .\platforms\windows\rea-suite.ps1 ue3 gfx list|extract|tree|script <package or movie> ...  # a UE3 game's Scaleform menus: movies, placed clips, ActionScript by FFDec
+    .\platforms\windows\rea-suite.ps1 unreal package info|decompress|names|imports|exports|props|extract|actors <file> ...  # Unreal Engine 1, 2, 2.5 and 3 packages (PC, Xbox 360)
+    .\platforms\windows\rea-suite.ps1 unreal gfx list|extract|tree|script <package or movie> ...  # a UE3 game's Scaleform menus: movies, placed clips, ActionScript by FFDec
+    .\platforms\windows\rea-suite.ps1 ue3 ...  # the older name of `unreal`
     .\platforms\windows\rea-suite.ps1 idtech pk3|pak|wad|bsp|model info|list|extract <file> ...  # id Tech game data (Doom, Quake 1 to 3, Call of Duty 1 and 2)
     .\platforms\windows\rea-suite.ps1 build grp|art|map info|list|extract <file> ...  # Build engine game data (Duke Nukem 3D, Shadow Warrior)
     .\platforms\windows\rea-suite.ps1 le info|dump-object|dump-image|services <exe> ...  # LE/LX executables (DOS extenders)
@@ -51,7 +52,7 @@
 #>
 #Requires -Version 7
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'yetibig', 'fastfile', 'ue3', 'idtech', 'build', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
+    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'yetibig', 'fastfile', 'unreal', 'ue3', 'idtech', 'build', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
     [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -263,7 +264,7 @@ switch ($Command) {
     'rmdp' { & uv run --offline --no-sync common\rea_suite\rmdp.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'yetibig' { & uv run --offline --no-sync common\rea_suite\yetibig.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'fastfile' { & uv run --offline --no-sync common\rea_suite\fastfile.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
-    'ue3' { & uv run --offline --no-sync common\rea_suite\ue3.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
+    { $_ -in 'unreal', 'ue3' } { & uv run --offline --no-sync common\rea_suite\unreal.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'idtech' { & uv run --offline --no-sync common\rea_suite\idtech.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'build' { & uv run --offline --no-sync common\rea_suite\buildengine.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'le' { & uv run --offline --no-sync common\rea_suite\le.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
