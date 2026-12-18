@@ -218,10 +218,11 @@ class ZarTests(unittest.TestCase):
 # XDVDFS
 
 
-def make_xdvdfs(path: Path, files: dict, offset: int = 0) -> Path:
-    """An XDVDFS partition at offset, written sparse: volume descriptor in sector 32, then each
-    directory's table (a right-leaning tree, entries 4-byte aligned, padded with 0xFF), then the
-    files' sectors. A dict value is an empty directory."""
+def xdvdfs_sectors(files: dict, pin: dict[str, int] | None = None) -> tuple[dict[int, bytes], int]:
+    """An XDVDFS partition as its sectors' contents and the sector it ends before: volume
+    descriptor in sector 32, then each directory's table (a right-leaning tree, entries 4-byte
+    aligned, padded with 0xFF), then the files' sectors. A dict value is an empty directory;
+    `pin` puts the file of that name at a sector of its own."""
     root: dict = {}
     for name, data in files.items():
         node = root
@@ -248,6 +249,9 @@ def make_xdvdfs(path: Path, files: dict, offset: int = 0) -> Path:
             if isinstance(value, dict):
                 start, size = table(value)
                 placed.append((name, start, size, xdvdfs.DIRECTORY))
+            elif name in (pin or {}):
+                sectors[pin[name]] = value
+                placed.append((name, pin[name], len(value), 0x20))
             else:
                 placed.append((name, allocate(value) if value else 0, len(value), 0x20))
         out = bytearray()
@@ -266,12 +270,18 @@ def make_xdvdfs(path: Path, files: dict, offset: int = 0) -> Path:
     struct.pack_into("<IIQ", descriptor, 20, root_sector, root_size, 0x01D0_0000_0000_0000)
     descriptor[0x7EC : 0x7EC + 20] = xdvdfs.MAGIC
     sectors[32] = bytes(descriptor)
+    return sectors, next_sector[0]
+
+
+def make_xdvdfs(path: Path, files: dict, offset: int = 0) -> Path:
+    """The partition at offset in a disc image, written sparse."""
+    sectors, end = xdvdfs_sectors(files)
     with path.open("wb") as f:
         f.write(b"VIDEO")  # a Redump image's video partition starts here
         for sector, data in sectors.items():
             f.seek(offset + sector * xdvdfs.SECTOR)
             f.write(data)
-        f.truncate(offset + next_sector[0] * xdvdfs.SECTOR)
+        f.truncate(offset + end * xdvdfs.SECTOR)
     return path
 
 

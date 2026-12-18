@@ -3,8 +3,9 @@
 Checked: **2026-11-13**. Enable **game-archives** in `rea-suite select`; keep your existing
 components selected. Selection runs setup. These are command-line tools, not new REA MCP providers.
 
-Reading needs no component: `rea-suite zar` reads a ZArchive and `rea-suite xbox360 disc` an Xbox 360
-game's .zar or disc image, in Python, on every platform ([below](#reading-without-the-tools)).
+Reading needs no component: `rea-suite zar` reads a ZArchive, `rea-suite xbox360 disc` an Xbox 360
+game's .zar, disc image or Games on Demand folder and `rea-suite xbox360 package` any Xbox 360 content
+package, in Python, on every platform ([below](#reading-without-the-tools)).
 
 | Tool | Purpose | Linux x86_64 | macOS ARM | Windows x64 |
 |---|---|---|---|---|
@@ -107,13 +108,15 @@ unittest rea_suite.test_kaitai` in `common/`, with `tools/bin` on PATH).
 | `rea-suite zar info <archive>` | the sections, block count, sizes, file count (JSON) |
 | `rea-suite zar list <archive>` | size and path of every file (TSV) |
 | `rea-suite zar extract <archive> [path...] -o DIR` | the files or folders named (default: everything) |
-| `rea-suite xbox360 disc info\|list\|extract <game>` | the same for a 360 game's .zar or disc image, with its executables and default.xex's title id ([route](XBOX360.md)) |
+| `rea-suite xbox360 disc info\|list\|extract <game>` | the same for a 360 game's .zar, disc image or Games on Demand folder, with its executables and default.xex's title id ([route](XBOX360.md)) |
+| `rea-suite xbox360 package info\|list\|extract <package>` | the same for any 360 content package (CON, LIVE, PIRS): signer, content type, title, names, thumbnails ([format](XBOX360.md#content-packages-arcade-games-title-updates-profiles)) |
 
 Only the blocks of the files asked for are read: default.xex comes out of a 6 GB archive in a
 fraction of a second. Paths are compared without case, as the formats' own readers do. Names that
 could leave the output folder (`..`, a slash, a drive colon) are skipped and reported, never written.
 The readers sit behind one interface (`common/rea_suite/containers.py`): `zar.py` for ZArchive,
-`xdvdfs.py` for disc images; a new container (a Games on Demand package) is a third reader there.
+`xdvdfs.py` for disc images, `stfs.py` and `svod.py` (opened by `xcontent.py`) for content packages
+and Games on Demand; a new container is one more reader there.
 
 ## Xbox 360 disc images: what exists (2026-11-13)
 
@@ -121,7 +124,7 @@ The readers sit behind one interface (`common/rea_suite/containers.py`): `zar.py
 | --- | --- | --- |
 | Redump XGD2/XGD3 image or XISO | `rea-suite xbox360 disc` (own XDVDFS reader); extract-xiso to unpack whole or build an XISO | extract-xiso finds the XGD1/2/3 partitions (released 2026-09, every platform). The own reader lists and takes single files out, the same way as from a .zar |
 | A whole image to a .zar for Xenia | extract-xiso, then `zarchive <folder> <out.zar>` | both pinned here on every platform |
-| Games on Demand (GOD) package | XGDTool `--zar` or `--extract` (Windows) | no maintained cross-platform reader; below |
+| Games on Demand (GOD) package | `rea-suite xbox360 disc` or `package` (own SVOD reader, since 2026-12-18) | no maintained cross-platform reader was found (below); the own one is checked on packages built in its tests only, so compare the first real one ([how](XBOX360.md#content-packages-arcade-games-title-updates-profiles)). XGDTool `--zar` or `--extract` (Windows) is the other way |
 
 Looked at and not taken:
 
@@ -132,7 +135,10 @@ Looked at and not taken:
   [xtafkit](https://github.com/rdmrocha/xtafkit) (macOS builds only, ISO to GOD and STFS extraction),
   [iso2god-rs](https://github.com/iliazeus/iso2god-rs) (maintained, every platform, but ISO to GOD only),
   [Velocity](https://github.com/Gualdimar/Velocity) (STFS browser, archived 2016). None is a maintained
-  GOD reader on every platform; XGDTool stays the way for now.
+  GOD reader on every platform, so the suite has its own (2026-12-18).
+- [acceleration](https://github.com/landaire/acceleration) (Rust, MIT or Apache-2.0; looked at
+  2026-12-18): crates and tools for STFS, XContent, GDF, FATX and XEX. Not installed: the suite's
+  readers cover what the route needs. It serves as an oracle in an opt-in test when it is on PATH.
 
 ## Short examples
 

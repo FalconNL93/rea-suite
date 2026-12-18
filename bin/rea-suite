@@ -29,7 +29,9 @@
 #                                            analyze, decomp, xrefs, functions, check, and
 #                                            Ghidra-free info, extract, imports, refs, spa
 #                                            (achievements, strings, presence), disc (a game's
-#                                            .zar or disc image: info, list, extract) (--help)
+#                                            .zar, disc image or Games on Demand folder: info,
+#                                            list, extract), package (a content package: the
+#                                            same), gpd (a profile's achievements) (--help)
 #   rea-suite xbox <command> <xbe>          original Xbox XBE without Ghidra: info, imports,
 #                                            image, symbols (XbSymbolDatabase), check (--help)
 #   rea-suite ps3 <command> ...             PS3 SELF/SPRX headers, ELF/PRX imports and exports

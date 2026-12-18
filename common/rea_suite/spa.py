@@ -676,9 +676,10 @@ def cross_check(spa: Spa) -> list[str]:
     return out
 
 
-def load(path: Path) -> tuple[Spa, str]:
-    """An SPA from a default.xex (the title's resource), an .spa or any XDBF file."""
-    data = path.read_bytes()
+def load(path: Path, data: bytes | None = None) -> tuple[Spa, str]:
+    """An SPA from a default.xex (the title's resource), an .spa or any XDBF file. `data` is the
+    file's bytes when the caller took them out of a container already."""
+    data = path.read_bytes() if data is None else data
     if data[:4] == xex.MAGIC:
         info, img, _ = xex.image(data)
         return read(xex.title_resource(info, img)), "xex"

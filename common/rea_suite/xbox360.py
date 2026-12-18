@@ -14,12 +14,23 @@ person or an import gave is kept and reported); the other commands open the proj
 first repairs the register save/restore helpers (common/ghidra_scripts/XenonHelpers.java) and
 reports what Ghidra could not decode. Ghidra's logs go to DIR/logs/.
 
-A game as it arrives, without extracting all of it: a .zar (Xenia's ZArchive), or a disc image (a
-Redump XGD2/XGD3 ISO or an XISO, the XDVDFS partition found by itself):
+A game as it arrives, without extracting all of it: a .zar (Xenia's ZArchive), a disc image (a
+Redump XGD2/XGD3 ISO or an XISO, the XDVDFS partition found by itself), or a Games on Demand
+package (its folder, or its header file with the <name>.data folder beside it):
 
   rea-suite xbox360 disc info    <game> [-o JSON]      container, partition, default.xex's title id
   rea-suite xbox360 disc list    <game> [-o TSV]       size and path of every file
   rea-suite xbox360 disc extract <game> [path...] -o DIR   default.xex, a folder, or everything
+
+A content package (CON, LIVE or PIRS: an arcade game, a title update, downloadable content, a
+profile, a save, a Games on Demand game), and a profile's GPD from one:
+
+  rea-suite xbox360 package info    <package> [-o JSON] [--thumbnail PNG] [--title-thumbnail PNG]
+                                    [--verify]         signer, content type, title, names, volume
+  rea-suite xbox360 package list    <package> [-o TSV]
+  rea-suite xbox360 package extract <package> [path...] -o DIR
+  rea-suite xbox360 gpd <file.gpd> [-o JSON] [--images DIR]
+                                                      achievements with their state, settings, titles
 
 Without Ghidra, on an XEX, its extracted PE image, or a raw memory dump (--base):
 
@@ -27,9 +38,9 @@ Without Ghidra, on an XEX, its extracted PE image, or a raw memory dump (--base)
   rea-suite xbox360 extract <xex> -o IMAGE            decrypted, decompressed image at its base
   rea-suite xbox360 imports <xex> [-o TSV]            import thunks with their names
   rea-suite xbox360 icon    <xex> -o OUT.png|.ico     the dashboard title image
-  rea-suite xbox360 patch   <base.xex> <patch.xexp> -o IMAGE [--header OUT]
+  rea-suite xbox360 patch   <base.xex> <patch.xexp|package> -o IMAGE [--header OUT]
                                                       a title update's delta patch applied: the new image
-  rea-suite xbox360 spa     <xex|spa> [--out DIR] [--format json|declarations] [--lang en-US]
+  rea-suite xbox360 spa     <xex|spa|package> [--out DIR] [--format json|declarations] [--lang en-US]
                                                       achievements, strings, images, presence
   rea-suite xbox360 pdata   <image> [address...]      .pdata functions (containing the addresses)
   rea-suite xbox360 callers <image> <address>...      b/bl instructions to the addresses
@@ -71,12 +82,14 @@ from pathlib import Path
 from rea_suite import (
     containers,
     ghidra_headless,
+    gpd,
     iwmenus,
     iwworld,
     iwzone,
     ppc,
     spa,
     spa_out,
+    xcontent,
     xdvdfs,
     xenos,
     xex,
@@ -602,22 +615,21 @@ def static(args: argparse.Namespace) -> int:
 
 def spa_command(args: argparse.Namespace) -> int:
     path = (args.caller_cwd / args.file).resolve()
+    data = xcontent.member(path, ".xex", "default.xex")  # the file itself when it is no package
     out = args.out
     if out is None:
-        found, _ = spa.load(path)
+        found, _ = spa.load(path, data)
         out = Path(f"spa-{found.title()['titleId'] or path.stem}")
     sdk = (args.caller_cwd / args.sdk).resolve() if args.sdk else None
     options = spa_out.Options((args.caller_cwd / out).resolve(), args.lang, args.game, sdk)
-    return spa_out.run(path, options, args.format)
+    return spa_out.run(path, options, args.format, data)
 
 
 def open_game(path: Path) -> containers.Container:
-    """A .zar by its footer, else a disc image by its XDVDFS volume descriptor."""
-    if path.is_dir():
-        raise ValueError(
-            "a folder: an extracted game needs no reading; a Games on Demand package needs"
-            " converting first (docs/XBOX360.md, step 1)"
-        )
+    """A Games on Demand folder or a package by its magic, a .zar by its footer, else a disc
+    image by its XDVDFS volume descriptor."""
+    if path.is_dir() or xcontent.is_package(path):
+        return xcontent.open_package(path)
     return zar.ZarArchive(path) if zar.is_zar(path) else xdvdfs.XdvdfsImage(path)
 
 
@@ -646,6 +658,48 @@ def disc(args: argparse.Namespace) -> int:
         return containers.run(game, args, disc_extra(game) if args.action == "info" else None)
     finally:
         game.close()
+
+
+def package(args: argparse.Namespace) -> int:
+    opened = xcontent.open_package((args.caller_cwd / args.file).resolve())
+    try:
+        extra = package_extra(opened, args) if args.action == "info" else None
+        return containers.run(opened, args, extra)
+    finally:
+        opened.close()
+
+
+def package_extra(opened: xcontent.Package, args: argparse.Namespace) -> dict:
+    """What `package info` adds: the executables, the pictures written, the hashes checked."""
+    extra = disc_extra(opened)
+    pictures = (
+        (args.thumbnail, opened.header.thumbnail, "thumbnail"),
+        (args.title_thumbnail, opened.header.title_thumbnail, "title thumbnail"),
+    )
+    for target, image, what in pictures:
+        if target and not image:
+            raise ValueError(f"the package holds no {what} (PNG)")
+        if target:
+            (args.caller_cwd / target).write_bytes(image)
+    if args.verify:
+        if not hasattr(opened.volume, "verify"):
+            raise ValueError(f"--verify checks an STFS volume; this one is {opened.format}")
+        extra["hashes"] = opened.volume.verify()
+    return extra
+
+
+def gpd_command(args: argparse.Namespace) -> int:
+    found = gpd.read((args.caller_cwd / args.file).read_bytes())
+    images = found.pop("images")
+    found["images"] = sorted(images)
+    if args.images:
+        folder = (args.caller_cwd / args.images).resolve()
+        folder.mkdir(parents=True, exist_ok=True)
+        for image_id, data in images.items():
+            if data[:8] == xcontent.PNG:
+                (folder / f"{image_id}.png").write_bytes(data)
+    emit(args, json.dumps(found, indent=1) + "\n")
+    return 0
 
 
 def texture(args: argparse.Namespace) -> int:
@@ -685,8 +739,13 @@ def _safe_path(root: Path, name: str) -> Path:
 
 
 def patch(args: argparse.Namespace) -> int:
-    base = (args.caller_cwd / args.base).read_bytes()
-    result = xexpatch.apply(base, (args.caller_cwd / args.patch).read_bytes())
+    # Out of a package: the game's default.xex, and the patch of the same name in a title update.
+    base_path = args.caller_cwd / args.base
+    base = xcontent.member(base_path, ".xex", "default.xex")
+    packaged = base_path.is_dir() or xcontent.is_package(base_path)
+    wanted = "default.xexp" if packaged else base_path.stem + ".xexp"
+    patch_data = xcontent.member(args.caller_cwd / args.patch, ".xexp", wanted)
+    result = xexpatch.apply(base, patch_data)
     (args.caller_cwd / args.output).write_bytes(result.image)
     if args.header:
         (args.caller_cwd / args.header).write_bytes(result.header)
@@ -817,14 +876,33 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="XEXLoaderWV installed for this Ghidra, and loading")
     static_parsers(sub)
     s = sub.add_parser("spa", help="a title's achievements, strings, images and presence (SPA)")
-    s.add_argument("file", type=Path, help="default.xex, an .spa or another XDBF file")
+    s.add_argument(
+        "file", type=Path, help="default.xex, an .spa or another XDBF file, or a package with one"
+    )
     s.add_argument("--out", type=Path, help="folder to write (default: spa-<title id>)")
     s.add_argument("--format", choices=sorted(spa_out.WRITERS), default="json")
     s.add_argument("--lang", default="en-US", help="the declarations' language (default en-US)")
     s.add_argument("--game", help="the declarations' game id (default: the title id)")
     s.add_argument("--sdk", type=Path, help=f"master-sdk checkout (default ${spa_out.SDK_ENV})")
-    d = sub.add_parser("disc", help="a game's .zar or disc image: info, list, extract")
+    d = sub.add_parser(
+        "disc", help="a game's .zar, disc image or Games on Demand folder: info, list, extract"
+    )
     containers.add_actions(d.add_subparsers(dest="action", required=True), "game")
+    pk = sub.add_parser(
+        "package", help="a content package or Games on Demand folder: info, list, extract"
+    )
+    actions = pk.add_subparsers(dest="action", required=True)
+    containers.add_actions(actions, "package")
+    about = actions.choices["info"]
+    about.add_argument("--thumbnail", type=Path, help="write the content's picture (PNG) here")
+    about.add_argument("--title-thumbnail", type=Path, help="write the title's picture (PNG) here")
+    about.add_argument(
+        "--verify", action="store_true", help="check an STFS volume's blocks against its hashes"
+    )
+    g = sub.add_parser("gpd", help="a profile's GPD: achievements with their state, settings")
+    g.add_argument("file", type=Path)
+    g.add_argument("-o", "--output", type=Path, help="write the JSON here")
+    g.add_argument("--images", type=Path, help="write the images (PNG) into this folder")
     t = sub.add_parser("texture", help="a Xenos texture's base level to PNG")
     t.add_argument("file", type=Path)
     t.add_argument("-o", "--output", type=Path, required=True, help="the PNG to write")
@@ -842,8 +920,8 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--pitch", type=number, help="row pitch in texels (default: the width, aligned)")
     t.add_argument("--endian", choices=sorted(xenos.ENDIAN), default="none")
     pa = sub.add_parser("patch", help="apply a title update's delta patch (.xexp) to its base XEX")
-    pa.add_argument("base", type=Path, help="the base XEX")
-    pa.add_argument("patch", type=Path, help="the delta patch (.xexp)")
+    pa.add_argument("base", type=Path, help="the base XEX, or the package with it")
+    pa.add_argument("patch", type=Path, help="the delta patch (.xexp), or the package with it")
     pa.add_argument("-o", "--output", type=Path, required=True, help="the patched image")
     pa.add_argument("--header", type=Path, help="also write the patched XEX header here")
     zp = sub.add_parser("zone", help="a fast file's strings, rawfiles, images, menus and map world")
@@ -874,6 +952,10 @@ def main(argv: list[str] | None = None) -> int:
             return zone(args)
         if args.command == "disc":
             return disc(args)
+        if args.command == "package":
+            return package(args)
+        if args.command == "gpd":
+            return gpd_command(args)
         if args.command == "spa":
             return spa_command(args)
         if args.command in STATIC:

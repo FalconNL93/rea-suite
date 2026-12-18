@@ -19,14 +19,16 @@ What lies around this page:
 
 Install: XEXLoaderWV, the XEX loader for Ghidra, is always installed with Ghidra (pinned in
 `common/tools.yml`: release 12.2, its build for Ghidra 12.2); `rea-suite doctor` checks that it loads
-(`rea-suite xbox360 check`). Reading a game's .zar or disc image needs nothing more; component
-`game-archives` brings extract-xiso and zarchive for unpacking whole or packing.
+(`rea-suite xbox360 check`). Reading a game's .zar, disc image, Games on Demand folder or any other
+content package needs nothing more; component `game-archives` brings extract-xiso and zarchive for
+unpacking whole or packing.
 
 ## 1. From your .zar (or disc image) to default.xex
 
-A game usually arrives as a Xenia `.zar` (a ZArchive; [GAME-ARCHIVES.md](GAME-ARCHIVES.md)) or a disc
-image (a Redump XGD2/XGD3 ISO, or an XISO of the game partition). `rea-suite xbox360 disc` reads both
-the same way, without unpacking the rest of the game:
+A game usually arrives as a Xenia `.zar` (a ZArchive; [GAME-ARCHIVES.md](GAME-ARCHIVES.md)), a disc
+image (a Redump XGD2/XGD3 ISO, or an XISO of the game partition) or a Games on Demand package (a
+header file with a `<name>.data` folder of `Data0000`, `Data0001`, ... beside it). `rea-suite xbox360
+disc` reads all three the same way, without unpacking the rest of the game:
 
 ```sh
 rea-suite xbox360 disc info game.zar            # container, executables, default.xex's title id
@@ -36,7 +38,9 @@ rea-suite xbox360 spa ~/Games/<game>/disc/default.xex --out ~/Games/<game>/spa
 sha256sum game.zar ~/Games/<game>/disc/default.xex
 ```
 
-The same commands take `game.iso`. For the whole data tree, `extract` without a path, or the upstream
+The same commands take `game.iso`, and a Games on Demand game by its folder (the one that holds the
+header file and the `.data` folder), its `.data` folder or its header file. An arcade game (one LIVE
+package file) is read by `disc` too. For the whole data tree, `extract` without a path, or the upstream
 tools: `zarchive game.zar <folder>`, `extract-xiso -x -d <folder> game.iso` (component
 `game-archives`).
 
@@ -45,9 +49,10 @@ tools: `zarchive game.zar <folder>`, `extract-xiso -x -d <folder> game.iso` (com
   0x02080000 and XGD1's 0x18300000, as extract-xiso and xdvdfs do. `info` says which (`layout`).
 - `info`'s `default_xex.title_id` names the game (Condemned: `534507D2`); `executables` lists every
   `*.xex` and `*.dll`, `$SystemUpdate/` included, which a port ignores.
-- A Games on Demand package needs XGDTool first (Windows only, one release, of 2024): `--zar` makes the .zar
-  Xenia and this step read ([GAME-ARCHIVES.md](GAME-ARCHIVES.md) has what else was looked at).
-  Project 1944's launcher also takes a GoD folder (`415607E1\00007000` for CoD3).
+- A Games on Demand package sits on a console's drive as `Content/0000000000000000/<title id>/00007000/`
+  (`415607E1\00007000` for CoD3; Project 1944's launcher takes that folder too). `info` names its SVOD
+  layout; [Content packages](#content-packages-arcade-games-title-updates-profiles) has the format and
+  what is not checked yet.
 - The disc holds `default.xex`, often further executables (CoD3: `codmp_xenonf.xex` for multiplayer) and
   DLLs (CoD3: 15 level DLLs under `sp/`), the data, movies and `$SystemUpdate/`.
 - Record the container's hash and each executable's hash in the port's docs.
@@ -141,6 +146,61 @@ contexts with 58 values, 13 XLAST properties (18 in XPRP: the 5 system ones have
 languages of 145 strings, 4 pictures and the title image, no cross-check difference. XPRP stores a
 string property's size as 2 where the XLAST says 0. Code: `common/rea_suite/xdbf.py` (the container),
 `spa.py` (one parser per section, the XLAST), `spa_out.py` (one writer per format).
+
+## Content packages: arcade games, title updates, profiles
+
+Everything a console keeps on its storage or Xbox Live delivers is one kind of file, an XContent
+package: an arcade game, a title update, downloadable content, a profile, a saved game, a Games on
+Demand game. `rea-suite xbox360 package` reads them all:
+
+```sh
+rea-suite xbox360 package info    <package> [--thumbnail t.png] [--title-thumbnail tt.png] [--verify]
+rea-suite xbox360 package list    <package> > files.tsv
+rea-suite xbox360 package extract <package> [path...] -o DIR
+rea-suite xbox360 patch default.xex <title update package> -o image.bin    # the .xexp inside
+rea-suite xbox360 spa <arcade game package> --out spa/                     # the default.xex inside
+rea-suite xbox360 gpd <file.gpd> [-o gpd.json] [--images DIR]
+```
+
+- **The header** starts with who signed the package: `CON ` a console (its certificate follows: the
+  console's id, part number and type), `LIVE` and `PIRS` Microsoft. `info` prints the signer, the
+  content type with its name (`000D0000` Arcade Title, `000B0000` Installer for a title update,
+  `00007000` Game on Demand, `00010000` Profile), the title id, media id and versions, the display
+  name and description per language, the publisher, and writes the two PNG thumbnails on request.
+  Metadata version 2 holds three more languages. Packages are signed, not encrypted: no key is
+  needed. A signature is not verified; `info` says `"verified": false`.
+- **STFS** is the volume of every package but a Games on Demand game: blocks of 4096 bytes in the
+  one file. A hash table of 170 entries stands before each 170 data blocks; an entry holds a block's
+  SHA-1 and the number of the file's next block, so the tables are the allocation table too. Level 1
+  and level 2 tables hold the SHA-1 of the tables under them (a volume over 170, over 28900 blocks).
+  A LIVE or PIRS volume is read-only and has each table once. A CON volume is written by the console
+  and has each table twice; a bit in the entry above (for the top table: in the volume descriptor)
+  says which copy is in use. The reader follows both. `--verify` checks every file's blocks and the
+  tables above them against their SHA-1 and lists what differs.
+- **SVOD** is a Games on Demand game's volume: the disc's XDVDFS file system cut into data files of
+  0x14388 sectors, each with a level 1 hash table at its start and a level 0 table before each 0x198
+  sectors. `info` names the layout found: `enhanced GDF`, `XSF`, `data files` or `single file`. The
+  SVOD hash tables are not checked.
+- **A title update** is a package holding `default.xexp` (and one `.xexp` per further executable).
+  `patch` takes the package as its patch: the `.xexp` named after the base, or the only one.
+- **A profile** is a CON package (content type Profile) with one GPD per title played and
+  `FFFE07D1.gpd` for the dashboard. `gpd` reads one after `package extract`: each achievement with
+  its state (earned, earned online, the unlock time), the settings, the dashboard file's titles
+  played with their gamerscore, strings, and the images under `--images`. Avatar award files (PEC)
+  are not read.
+
+Code: `common/rea_suite/xcontent.py` (the header, opening), `stfs.py`, `svod.py` (the XDVDFS reader
+of `xdvdfs.py` over the data files) and `gpd.py`, behind `containers.py` like the other readers.
+Facts: free60's STFS and GPD pages and Xenia Canary's `stfs_xbox.h`, `stfs_container_device.cc` and
+`svod_container_device.cc` (BSD-3). Velocity and XGDTool are GPL and were not read.
+
+Checked so far (2026-12-18) on packages built in the tests only, to those sources' layouts: read-only
+and read/write volumes, one to three hash levels, every SVOD layout, two data files. No real package
+was at hand. `REA_XBOX360_PACKAGE_SAMPLE=<package or Games on Demand folder>` runs the reader on a
+real one (list, read the first file, verify an STFS volume) and, when
+[acceleration](https://github.com/landaire/acceleration) (MIT or Apache-2.0, not installed by the
+suite) is on PATH, compares that file with its extraction. Run it on the first real package before
+relying on the reader, the SVOD layouts above all: their sector arithmetic is Xenia's, taken as it is.
 
 ## A game's data: zones, rawfiles, textures and menus
 
@@ -352,11 +412,12 @@ The recompiled-games list (2026-11-12) has two more CoD3 ports, and the CoD3 por
 ## Tests
 
 `uv run --no-sync python -m unittest rea_suite.test_xex rea_suite.test_xbox360 rea_suite.test_spa
-rea_suite.test_containers rea_suite.test_xenos rea_suite.test_iwzone rea_suite.test_lzx rea_suite.test_xexpatch
-rea_suite.test_xenon rea_suite.test_iwload rea_suite.test_iwgfx` in `common/` (synthetic samples;
-`test_containers` builds .zar files and XGD1/2/3 disc images, `test_iwzone` zones, images and menus to
+rea_suite.test_containers rea_suite.test_xcontent rea_suite.test_xenos rea_suite.test_iwzone rea_suite.test_lzx
+rea_suite.test_xexpatch rea_suite.test_xenon rea_suite.test_iwload rea_suite.test_iwgfx` in `common/` (synthetic
+samples; `test_containers` builds .zar files and XGD1/2/3 disc images, `test_xcontent` content packages (STFS,
+Games on Demand) and GPD files, `test_xex` an XEX of each compression, `test_iwzone` zones, images and menus to
 CoD2's layout, `test_xenos` tiled textures); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info` on a real game,
-read-only. `REA_LZX_CAB_DIR=<libmspack>/test/test_files/cabd` checks the LZX decoder against libmspack's
+read-only; `REA_XBOX360_PACKAGE_SAMPLE=<package or Games on Demand folder>` reads a real package. `REA_LZX_CAB_DIR=<libmspack>/test/test_files/cabd` checks the LZX decoder against libmspack's
 test cabinets and cabextract; `REA_COD2_XEX=<default_mp.xex>` with `REA_COD2_MAP_ZONE=<map .ff>` runs CoD2's own
 zone loader on a real map zone; `REA_XBOX360_PATCH_SAMPLE=<base.xex>:<patch.xexp>` applies a real title update.
 Opt-in with Ghidra: `REA_XBOX360_INTEGRATION=1` (a synthetic PE) and
@@ -373,6 +434,8 @@ xbox360 check` and `REA_XBOX360_INTEGRATION=1` passed with it.
 - An audio converter for XMA of the route's own: vgmstream reads XMA and comes with the components
   `playstation` and `gamecube` (`vgmstream-cli`, `common/tools.yml`), but no Xbox 360 component or
   `rea-suite` command brings it yet.
+- The package readers checked on real packages (above); the SVOD hash tables and the packages'
+  signatures verified; FATX (a console drive's own file system); PEC files (avatar awards).
 - REA cannot open an XEX.
 
 ## Outputs, kept where they belong
@@ -393,6 +456,13 @@ xbox360 check` and `REA_XBOX360_INTEGRATION=1` passed with it.
   `xdvdfs-core/src/blockdev/offset.rs` (the same three).
 - ZArchive: `include/zarchive/zarchivecommon.h`, `src/zarchivereader.cpp` and `src/zarchivewriter.cpp`
   at master (2025-08-30).
+- Content packages (checked 2026-12-18): free60's [STFS](https://free60.org/System-Software/Formats/STFS/)
+  and [GPD](https://free60.org/System-Software/Formats/GPD/) pages; Xenia Canary at `canary_experimental`:
+  `src/xenia/vfs/devices/stfs_xbox.h`, `xcontent_devices/stfs_container_device.cc` and
+  `svod_container_device.cc`.
+- XEX compression and the formats before XEX2 (checked 2026-12-18): Xenia's `xex_module.cc`;
+  [idaxex](https://github.com/emoose/idaxex)'s README (XEX2 from kernel 1861, XEX1 1838, XEX% 1746,
+  XEX- 1640, XEX? 1529, XEX0 1332).
 - XenonRecomp and rexglue-sdk: their `commits.atom` and `releases.atom` feeds.
 - Xenia: `xenia-project/xenia` and `xenia-canary/xenia-canary` `commits.atom`.
 - The CoD3 ports: their READMEs, LICENSE files and the GitHub API's license field;

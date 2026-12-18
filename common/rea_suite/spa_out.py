@@ -548,9 +548,10 @@ def check(folder: Path, options: Options) -> tuple[bool | None, str]:
 WRITERS: dict[str, Writer] = {w.name: w for w in (JsonWriter(), DeclarationsWriter())}
 
 
-def run(path: Path, options: Options, fmt: str) -> int:
-    """`rea-suite xbox360 spa`: read, write in the format, check, report on stderr."""
-    spa, kind = spa_reader.load(path)
+def run(path: Path, options: Options, fmt: str, data: bytes | None = None) -> int:
+    """`rea-suite xbox360 spa`: read, write in the format, check, report on stderr. `data` is the
+    file's bytes when they came out of a package."""
+    spa, kind = spa_reader.load(path, data)
     title = spa.title()
     files = WRITERS[fmt].write(spa, options)
 

@@ -9,6 +9,9 @@ extract-xiso and xdvdfs do (extract-xiso.c; xdvdfs-core blockdev/offset.rs).
 Directories are binary trees of entries, 4-byte aligned: left and right child offsets in dwords (0:
 none), first sector, size, attributes (0x10: directory), name length, name. Sectors are 2048 bytes
 from the partition's start; all numbers little-endian.
+
+`Xdvdfs` is the file system over something that reads sectors; `XdvdfsImage` reads them from a
+disc image, and a Games on Demand package (svod.py) from its data files.
 """
 
 from __future__ import annotations
@@ -48,31 +51,26 @@ def find_partition(path: Path) -> tuple[str, int] | None:
     return None
 
 
-class XdvdfsImage:
-    """One disc image's game partition, open for reading. Implements containers.Container."""
+class Xdvdfs:
+    """The file system, over the two methods a subclass gives: `_read_sectors` and `_holds`.
+    Implements containers.Container but for `describe` and `close`."""
 
     format = "XDVDFS"
 
-    def __init__(self, path: Path):
-        found = find_partition(path)
-        if found is None:
-            raise ValueError(
-                "no XDVDFS game partition at the XISO, XGD2, XGD3 or XGD1 offset"
-                " (a Games on Demand package or another container needs converting first)"
-            )
-        self.layout, self.offset = found
-        self.size = path.stat().st_size
-        self._f = path.open("rb")
-        self._f.seek(self.offset + DESCRIPTOR_SECTOR * SECTOR)
-        sector = self._f.read(SECTOR)
-        self.root_sector, self.root_size, self.filetime = struct.unpack_from("<IIQ", sector, 20)
+    def _mount(self, descriptor: bytes) -> None:
+        """Take the root directory from the volume descriptor (the partition's sector 32)."""
+        if descriptor[:20] != MAGIC:
+            raise ValueError("no XDVDFS volume descriptor (MICROSOFT*XBOX*MEDIA)")
+        self.root_sector, self.root_size, self.filetime = struct.unpack_from("<IIQ", descriptor, 20)
         self._tree: Tree | None = None
 
-    def _read(self, offset: int, size: int) -> bytes:
-        if offset + size > self.size:
-            raise ValueError(f"{size} bytes at 0x{offset:x} lie past the image's end")
-        self._f.seek(offset)
-        return self._f.read(size)
+    def _read_sectors(self, sector: int, size: int) -> bytes:
+        """`size` bytes from the start of a sector; ValueError when they are not all there."""
+        raise NotImplementedError
+
+    def _holds(self, sector: int, size: int) -> bool:
+        """Whether `size` bytes from a sector lie inside what was opened."""
+        raise NotImplementedError
 
     def _directory(self, sector: int, size: int) -> list[tuple[str, int, int, bool]]:
         """A directory's entries (name, sector, size, is_dir), walked from its tree's root."""
@@ -80,7 +78,7 @@ class XdvdfsImage:
             return []
         if size > MAX_DIRECTORY:
             raise ValueError(f"directory at sector {sector} is {size} bytes")
-        table = self._read(self.offset + sector * SECTOR, size)
+        table = self._read_sectors(sector, size)
         out, todo, seen = [], [0], set()
         while todo:
             at = todo.pop()
@@ -122,7 +120,7 @@ class XdvdfsImage:
                     directories.add(start)
                     found.entries.append(Entry(path, 0, True, start))
                     walk(start, length, path, depth + 1)
-                elif self.offset + start * SECTOR + length > self.size:
+                elif not self._holds(start, length):
                     found.skipped.append(f"{printable(path)}: lies past the image's end")
                 else:
                     found.entries.append(Entry(path, length, False, start))
@@ -132,12 +130,39 @@ class XdvdfsImage:
         return found
 
     def read(self, entry: Entry) -> Iterator[bytes]:
-        position, left = self.offset + entry.ref * SECTOR, entry.size
+        sector, left = entry.ref, entry.size
         while left > 0:
-            chunk = self._read(position, min(left, CHUNK))
+            chunk = self._read_sectors(sector, min(left, CHUNK))
             yield chunk
-            position += len(chunk)
+            sector += CHUNK // SECTOR
             left -= len(chunk)
+
+
+class XdvdfsImage(Xdvdfs):
+    """One disc image's game partition, open for reading. Implements containers.Container."""
+
+    def __init__(self, path: Path):
+        found = find_partition(path)
+        if found is None:
+            raise ValueError(
+                "no XDVDFS game partition at the XISO, XGD2, XGD3 or XGD1 offset"
+                " (a Games on Demand package is read from its folder or its header file;"
+                " another container needs converting first)"
+            )
+        self.layout, self.offset = found
+        self.size = path.stat().st_size
+        self._f = path.open("rb")
+        self._mount(self._read_sectors(DESCRIPTOR_SECTOR, SECTOR))
+
+    def _read_sectors(self, sector: int, size: int) -> bytes:
+        offset = self.offset + sector * SECTOR
+        if offset + size > self.size:
+            raise ValueError(f"{size} bytes at 0x{offset:x} lie past the image's end")
+        self._f.seek(offset)
+        return self._f.read(size)
+
+    def _holds(self, sector: int, size: int) -> bool:
+        return self.offset + sector * SECTOR + size <= self.size
 
     def describe(self) -> dict:
         return {
