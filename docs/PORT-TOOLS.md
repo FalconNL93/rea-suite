@@ -440,6 +440,46 @@ in this tool. Checked 2026-11-11 against Alan Wake Remastered's packages (`ep999
 checksum matching; `ep999-001`; the English pack), and by `common/rea_suite/test_rmdp.py` on packages built in three
 layouts.
 
+## Bullfrog's DOS games: `rea-suite bullfrog`
+
+Theme Park, Theme Hospital, Syndicate and Dungeon Keeper keep many files packed with Rob Northen
+Compression (RNC), and their sprites in a table (`.TAB`) and a data file (`.DAT`). `bullfrog` reads
+both without the game and writes only where `-o` says:
+
+```sh
+rea-suite bullfrog rnc info DATA/MUS.DAT                    # method, sizes, and whether both CRCs hold
+rea-suite bullfrog rnc unpack DATA/MUS.DAT -o work/mus.dat  # the plain file
+rea-suite bullfrog sprites list DATA/MSPR-0.TAB             # offset, size and pixel count per sprite
+rea-suite bullfrog sprites export DATA/MSPR-0.TAB --palette DATA/MPALETTE.DAT --sheet -o work/mspr
+rea-suite bullfrog sprites export DATA/MPOINTER.TAB --palette DATA/MPALETTE.DAT --sprite 3 -o work/x
+```
+
+- **RNC.** A packed file starts with `RNC` and the method. Methods 1 and 2 are read. The header gives
+  the sizes and a CRC-16 of the packed and of the plain data: `unpack` checks both and refuses a file
+  that fails. `info` unpacks in memory to say whether the file is good. The format is in `rnc.py`.
+- **Sprites.** A table entry is the offset in the data file, the width and the height (6 bytes). The
+  data file is the table's name with `.DAT`, or the file `--dat` names. `export` writes one PNG per
+  sprite (`0003.png`: the number in the table), or one picture with all of them (`--sheet`). Pixels
+  that the sprite leaves out are transparent.
+- **The palette** is a file of 768 bytes: 256 colors, three bytes each, in VGA's 6-bit values. Without
+  `--palette` the picture is in shades of gray. A game has more than one palette: when the colors look
+  wrong, try another file.
+- **The encoding** is not in the file. `--encoding rle` (the default) is Theme Park's and Dungeon
+  Keeper's, and that of Theme Hospital's simple files. `complex` is for Theme Hospital's other files,
+  `planar` for Syndicate (16 colors). `list` marks a sprite that does not fit its size, which points at
+  the wrong encoding or the wrong data file.
+- **Packed input.** A table, data or palette file that is RNC-packed is unpacked in memory.
+- **Not sprites.** A `.TAB` beside sound or music data (`SNDS*.TAB`, `MUSIC*.TAB`) has another layout.
+
+Written from the public descriptions of the formats: the MultimediaWiki page "RNC ProPack",
+libsyndicate's documentation, and CorsixTH's sprite reader (MIT), read as a reference. No code of
+theirs is in this tool. The Theme Park port has no reader of its own to take over: it runs the
+game's own code. Checked 2026-12-18 on Theme Park (GOG): the six RNC files of its setup program
+unpack with both CRCs correct (method 1), and nine sprite tables give correct pictures, also the
+packed pair `MUS.TAB` and `MUS.DAT` with the packed palette `INPAL.DAT`. Method 2 and the encodings
+`complex` and `planar` are checked only by `common/rea_suite/test_rnc.py` and `test_bullfrog.py` on
+files made there: no real file was at hand.
+
 ## YETI engine archives: `rea-suite yetibig`
 
 Ubisoft's YETI engine (Lost: Via Domus on PC and Xbox 360; also Ghost Recon Advanced Warfighter on the

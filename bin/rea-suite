@@ -63,6 +63,10 @@
 #   rea-suite rmdp list|extract|find|inner <index.bin> ...  Remedy packages (Alan Wake,
 #                                            Remastered, American Nightmare, Quantum Break,
 #                                            Control): list, extract, search, level containers
+#   rea-suite bullfrog rnc info|unpack <file> | sprites list|export <tab> ...  Bullfrog's DOS
+#                                            games (Theme Park, Theme Hospital, Syndicate,
+#                                            Dungeon Keeper): RNC-packed files unpacked, the
+#                                            sprites of a .TAB and .DAT pair as PNG (--help)
 #   rea-suite yetibig info|list|blob|diff|refs|check <Yeti.big> ...  YETI engine archives
 #                                            (Lost: Via Domus, GRAW): table, resources by key
 #                                            (LZO1X), PC/360 diff, key references, coverage proof
@@ -704,6 +708,7 @@ case "$cmd" in
   census) uv run --offline --no-sync common/rea_suite/census.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   zar) uv run --offline --no-sync common/rea_suite/zar.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   rmdp) uv run --offline --no-sync common/rea_suite/rmdp.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
+  bullfrog) uv run --offline --no-sync common/rea_suite/bullfrog.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   yetibig) uv run --offline --no-sync common/rea_suite/yetibig.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   fastfile) uv run --offline --no-sync common/rea_suite/fastfile.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   unreal | ue3) uv run --offline --no-sync common/rea_suite/unreal.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
