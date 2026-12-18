@@ -35,6 +35,8 @@ From an original game to what a port, a decompilation or a recompilation needs.
 - [PLAYSTATION.md](PLAYSTATION.md): the PlayStation tools, the `playstation` command, and what the
   communities use.
 - [GAME-ARCHIVES.md](GAME-ARCHIVES.md): Xbox disc images, ZAR and WUA archives, QuickBMS.
+- [UE3.md](UE3.md): Unreal Engine 3 game data with `rea-suite ue3 package` (tables, an object's
+  properties, a level's actors; PC and Xbox 360 packages).
 - [EPIC-TOOLS.md](EPIC-TOOLS.md): a plan for `rea-suite epic`, an analyzer for Epic Games Store games
   (not built).
 - [ANALYZE-EXAMPLES.md](ANALYZE-EXAMPLES.md): `rea-suite analyze` examples on the owner's games (in
