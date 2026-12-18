@@ -30,8 +30,11 @@ from rea_suite import (
     unpack_rea,
     unpack_tools,
     unpackers,
+    xdvdfs,
 )
 from rea_suite import unpack_samples as samples
+from rea_suite.test_containers import make_zar
+from rea_suite.test_disc import make_chd_header, make_ciso
 
 ROOT = Path(__file__).resolve().parents[2]
 MSI_CLSID = bytes.fromhex("84100c0000000000c000000000000046")
@@ -107,6 +110,10 @@ SAMPLES = {
     "sfx": lambda: samples.pe(overlay=b"7z\xbc\xaf\x27\x1c" + bytes(40)),
     "archive": lambda: samples.zip_of({"a.txt": b"a"}),
     "pbzx": lambda: samples.pbzx_stream([(b"070701", True)]),
+    "zar": lambda: make_zar({"a.txt": b"a"}),
+    "chd": make_chd_header,
+    "cso": lambda: make_ciso(bytes(4096)),
+    "xdvdfs": lambda: bytes(32 * 2048) + (xdvdfs.MAGIC + bytes(0x7EC - 20) + xdvdfs.MAGIC),
 }
 
 

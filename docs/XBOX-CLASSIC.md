@@ -19,7 +19,8 @@ What lies around this page:
 - The runtime an x86 game is recompiled onto: winrt's core (games/winrt: `recomp/image.h`, the
   interpreter and static recompiler in `src/cpu/`, the Direct3D 8 layer in `docs/d3d8.md`).
 
-Install: component `xbox` (`rea-suite select`, then `rea-suite setup`) brings xemu and extract-xiso.
+Install: component `xbox` (`rea-suite select`, then `rea-suite setup`) brings xemu. extract-xiso is
+always installed (`rea-suite unpack extract game.iso` runs it, [DISCS.md](DISCS.md)).
 The XBE loader for Ghidra, ghidra-xbe with its XbSymbolDatabase CLI, is installed with Ghidra;
 `rea-suite doctor` checks that it loads (`rea-suite xbox check`).
 

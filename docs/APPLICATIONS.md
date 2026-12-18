@@ -44,6 +44,9 @@ rea-suite unpack kinds                         # the table below
   the file. Links inside are never followed.
 - `--max-size` (default `8G`) is the most bytes one run writes. A tool that passes it is stopped.
   What was written stays in the folder.
+- `--glob PATTERN` takes only the files that match, for a kind the suite reads itself (`zar`):
+  `--glob default.xex`, `--glob '*.xex'`. Case does not matter, `*` crosses folders, and the option
+  may repeat.
 - `--json` gives the same answer for a script.
 
 Each kind has one owner. A tool of the suite runs as a separate program. A kind REA reads goes to
@@ -80,6 +83,13 @@ REA. A small format that no tool of the suite opens has a reader in this reposit
 | `deno` | REA | the modules of a Deno standalone executable |
 | `autoit` | Binary Refinery (`a3x`) | the script and resources of a compiled AutoIt program |
 | `nuitka` | Binary Refinery (`xtnuitka`) | the files of a Nuitka onefile executable (Windows builds) |
+| `zar` | this repository (`zar.py`) | the files of a ZArchive (`.zar`, `.wua`: an Xbox 360 game for Xenia, a Wii U game for Cemu), all or those `--glob` names |
+| `xdvdfs` | extract-xiso | the files of an Xbox or Xbox 360 disc image: an XISO, or a Redump image, whose game partition lies after a video partition (7-Zip sees only that one) |
+| `chd` | chdman | the plain image of a CHD: an `.iso` for a DVD, a `.cue` and `.bin` for a CD; the next level opens an ISO |
+| `cso` | this repository (`ciso.py`) | the `.iso` of a CSO or ZSO; the next level opens it |
+
+The last four are game discs, which arrive packed like an installer does.
+[DISCS.md](DISCS.md) has their route and `rea-suite disc` for the other packed images.
 
 For a kind of REA, `list` prints and runs `rea inspect-artifact <file>` and `extract` runs
 `rea extract-artifact <file> --output-root <dir>`. Use those commands directly when you want REA's

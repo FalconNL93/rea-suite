@@ -437,9 +437,18 @@ tools:
       windows:
         zarchive: zarchive.exe
 
+  # Xbox and Xbox 360 disc images (XDVDFS): list, extract, create. Always installed: it is the
+  # owner of `rea-suite unpack`'s kind xdvdfs. Pinned to the build the owner uses on Windows
+  # (its Win64 extract-xiso.exe is the same file, 2026-12-18); the release is older than
+  # GitHub's digests, so the assets' SHA-256 are here. Its license is the author's BSD-style
+  # one (4 clauses, LICENSE.TXT in each asset): run as a separate program, nothing of it copied.
   extract-xiso:
     github: XboxDev/extract-xiso
-    version: latest
+    version: build-202505152050
+    sha256:
+      extract-xiso_Linux.zip: 982bbfefc9255d51f5348a477d7135d68abf81c0af9600e5728edb1246cfa200
+      extract-xiso_macOS.zip: 371e4a800086e875257ddafc037970789fb942b69dbf8ab0ba8301ff7799fef0
+      extract-xiso-Win64_Release.zip: fec88d03c7efd6205ab09be4abba70c0afd0eb27a5709f0a6235b828ba5ac11e
     assets:
       linux: '^extract-xiso_Linux\.zip$'
       macos: '^extract-xiso_macOS\.zip$'
@@ -1016,7 +1025,8 @@ tools:
         qrenderdoc: qrenderdoc.exe
         renderdoccmd: renderdoccmd.exe
 
-  # chdman on Windows (component playstation): no Windows package installs it where the suite
+  # chdman on Windows (always installed: `rea-suite disc` and `unpack` run it on a CHD): no
+  # Windows package installs it where the suite
   # can find it (MAME's winget package needs an install location winget.json cannot give), so it
   # comes from MAME's own release, a 7-Zip self-extracting .exe (`unpack: 7z`) holding chdman.exe.
   # Linux and macOS have it from their packages (apt mame-tools, brew rom-tools).

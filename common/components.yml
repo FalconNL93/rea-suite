@@ -79,13 +79,8 @@ components:
     tools: [dosbox-x]
 
   playstation:
-    description: PS1/PS2 - disc preparation (dumpsxiso/mkpsxiso, dumps2iso/mkps2iso, chdman), PS1 media (jPSXdec), game audio (vgmstream), the PCSX-Redux and PCSX2 emulators with their debuggers, and the exact-version PSX and Emotion Engine Ghidra loaders
-    # chdman: CHD images (Redump sets are often CHD). Windows has no package with chdman
-    # on PATH (MAME's winget installer needs a location): mame-chdman takes it from MAME's
-    # release (tools.yml); see docs/PLAYSTATION.md.
-    apt: [mame-tools]
-    brew: [rom-tools]
-    tools: [mkpsxiso, mkps2iso, jpsxdec, pcsx-redux, pcsx2, mame-chdman, vgmstream]
+    description: PS1/PS2 - disc preparation (dumpsxiso/mkpsxiso, dumps2iso/mkps2iso), PS1 media (jPSXdec), game audio (vgmstream), the PCSX-Redux and PCSX2 emulators with their debuggers, and the exact-version PSX and Emotion Engine Ghidra loaders. chdman (CHD images) is always installed
+    tools: [mkpsxiso, mkps2iso, jpsxdec, pcsx-redux, pcsx2, vgmstream]
 
   media:
     description: Game video and audio to files a player opens (rea-suite media, docs/MEDIA.md) - FFmpeg and ffprobe (Bink 1, Smacker, RoQ, PS1 STR, PS2 PSS; static builds, ~530 MB) and vgmstream (XMA, ADX, VAG, XWB, FSB, Wwise)
@@ -104,15 +99,15 @@ components:
     tools: [rpcs3, rpcs3-source, ps3recomp]
 
   game-archives:
-    description: Game archives and Xbox discs (extract-xiso, ZArchive's zarchive to create .zar files; Windows also XGDTool and QuickBMS); zarchive builds from source on Linux/macOS. Reading a .zar needs none of it (rea-suite zar)
+    description: Game archives (ZArchive's zarchive to create .zar files; Windows also XGDTool and QuickBMS); zarchive builds from source on Linux/macOS. Reading a .zar needs none of it (rea-suite zar, rea-suite unpack); extract-xiso is always installed
     # System zstd headers/library are required for native ZArchive builds.
     apt: [libzstd-dev]
     brew: [zstd]
-    tools: [extract-xiso, zarchive, xgdtool, quickbms]
+    tools: [zarchive, xgdtool, quickbms]
 
   xbox:
-    description: Original Xbox (2001) games - xemu with QEMU's GDB stub (rea-suite xbox, docs/XBOX-CLASSIC.md) and extract-xiso; the XBE loader for Ghidra is always installed
-    tools: [xemu, extract-xiso]
+    description: Original Xbox (2001) games - xemu with QEMU's GDB stub (rea-suite xbox, docs/XBOX-CLASSIC.md); extract-xiso and the XBE loader for Ghidra are always installed
+    tools: [xemu]
 
   gamecube:
     description: GameCube and Wii - Dolphin with its GDB stub and DolphinTool (Linux from the distribution), dtk (decomp-toolkit; it also reads and extracts disc images in every format), nod-rs for rea-suite gamecube's RVZ/WBFS/WIA images, vgmstream for DSP ADPCM audio, and the GameCube loader for Ghidra (built from source)

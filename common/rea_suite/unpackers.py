@@ -7,6 +7,8 @@ and belongs to one owner:
                           unsquashfs, Binary Refinery; run as separate programs
   REA                     unpack_rea.py: the kinds REA reads itself; no second reader here
   a reader of our own     unpack_own.py: WiX Burn, Squirrel and Velopack, ClickOnce, pbzx
+  game discs              unpack_discs.py: a ZArchive and a CSO or ZSO by our own readers, an
+                          Xbox disc image by extract-xiso, a CHD by chdman
 
 The specific kinds come before the general ones: a Squirrel Setup.exe before "an executable
 with a zip after it". Detection reads the file's own bytes (unpack_probe.py), never its name.
@@ -20,6 +22,7 @@ from pathlib import Path
 
 from rea_suite import unpack_rea
 from rea_suite.unpack_base import Listing, Match, Unpacker, UnpackError
+from rea_suite.unpack_discs import Chd, Cso, XboxDisc, Zar
 from rea_suite.unpack_own import ClickOnce, Pbzx, Squirrel, Velopack, WixBurn
 from rea_suite.unpack_probe import Probe
 from rea_suite.unpack_tools import (
@@ -81,6 +84,11 @@ INSTALLSHIELD_ADVICE = "no extractor in the suite (ISx reads these)"
 UNPACKERS: tuple[Unpacker, ...] = (
     ClickOnce(),
     Pbzx(),
+    Zar(),
+    Chd(),
+    Cso(),
+    # Before the plain archives: a Redump image starts with an ISO 9660 video partition.
+    XboxDisc(),
     Msi(),
     Cab(),
     InstallShieldCab(),

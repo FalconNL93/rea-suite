@@ -20,8 +20,9 @@ What lies around this page:
 Install: XEXLoaderWV, the XEX loader for Ghidra, is always installed with Ghidra (pinned in
 `common/tools.yml`: release 12.2, its build for Ghidra 12.2); `rea-suite doctor` checks that it loads
 (`rea-suite xbox360 check`). Reading a game's .zar, disc image, Games on Demand folder or any other
-content package needs nothing more; component `game-archives` brings extract-xiso and zarchive for
-unpacking whole or packing.
+content package needs nothing more; extract-xiso is always installed, and component `game-archives`
+brings zarchive for packing. `rea-suite unpack` lists and extracts a .zar or a disc image too
+(`--glob default.xex` for the XEX alone, [DISCS.md](DISCS.md)).
 
 ## 1. From your .zar (or disc image) to default.xex
 
@@ -41,8 +42,7 @@ sha256sum game.zar ~/Games/<game>/disc/default.xex
 The same commands take `game.iso`, and a Games on Demand game by its folder (the one that holds the
 header file and the `.data` folder), its `.data` folder or its header file. An arcade game (one LIVE
 package file) is read by `disc` too. For the whole data tree, `extract` without a path, or the upstream
-tools: `zarchive game.zar <folder>`, `extract-xiso -x -d <folder> game.iso` (component
-`game-archives`).
+tools: `zarchive game.zar <folder>` (component `game-archives`), `extract-xiso -x -d <folder> game.iso`.
 
 - The disc image's game partition is found by itself: its volume descriptor (sector 32, starting with
   `MICROSOFT*XBOX*MEDIA`) is looked for at offset 0 (an XISO), then at XGD2's 0x0FD90000, XGD3's

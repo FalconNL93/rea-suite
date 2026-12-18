@@ -118,6 +118,8 @@ installation.
   escaped, the length capped), and a new reader does the same.
 * An installer or a wrapped executable goes through `rea-suite unpack` (identify, list, extract; it
   never runs the target), an ordinary application along [docs/APPLICATIONS.md](docs/APPLICATIONS.md).
+  A game disc goes the same way (a `.zar`, an Xbox disc image, a CHD, a CSO), and a packed disc image
+  becomes a plain one with `rea-suite disc convert` ([docs/DISCS.md](docs/DISCS.md)).
   **Copy protection, DRM and license checks of commercial software are out of scope**: the suite
   does not remove, bypass or emulate them.
 * Findings about a target belong to that target's own project, not to this repository.

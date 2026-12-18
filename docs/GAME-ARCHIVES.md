@@ -3,6 +3,9 @@
 Checked: **2026-11-13**. Enable **game-archives** in `rea-suite select`; keep your existing
 components selected. Selection runs setup. These are command-line tools, not new REA MCP providers.
 
+extract-xiso is always installed, pinned to `build-202505152050` (2026-12-18), and `rea-suite unpack`
+runs it on an Xbox disc image; `unpack` also lists and extracts a `.zar` ([DISCS.md](DISCS.md)).
+
 Reading needs no component: `rea-suite zar` reads a ZArchive, `rea-suite xbox360 disc` an Xbox 360
 game's .zar, disc image or Games on Demand folder and `rea-suite xbox360 package` any Xbox 360 content
 package, in Python, on every platform ([below](#reading-without-the-tools)).

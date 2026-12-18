@@ -37,6 +37,8 @@ From an original game to what a port, a decompilation or a recompilation needs.
   `le`, `frida`, `dosbox`, `pad`, `run`).
 - [MEDIA.md](MEDIA.md): game video and audio with `rea-suite media` (FFmpeg and vgmstream, picked by
   the file), the table of formats and the known gaps (Bink 2, CRI USM).
+- [DISCS.md](DISCS.md): packed disc images with `rea-suite disc` (CHD, CSO and ZSO, ECM, CCD, a PS1
+  EBOOT) and the game discs `rea-suite unpack` opens (a `.zar`, an Xbox disc image, a CHD, a CSO).
 - [PLAYSTATION.md](PLAYSTATION.md): the PlayStation tools, the `playstation` command, and what the
   communities use.
 - [GAME-ARCHIVES.md](GAME-ARCHIVES.md): Xbox disc images, ZAR and WUA archives, QuickBMS.
