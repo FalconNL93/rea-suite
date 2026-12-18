@@ -71,6 +71,9 @@
 #                                            vgmstream, picked by the file: Bink 1, Smacker,
 #                                            RoQ, STR, PSS, XMA, ADX, VAG, XWB, FSB, Wwise
 #                                            (component media; --help)
+#   rea-suite disc info|convert <file> [-o OUT] | formats  packed disc images back to plain
+#                                            ones: CHD (chdman), CSO and ZSO, ECM, a CloneCD
+#                                            .ccd to a .cue, a PS1 EBOOT.PBP (--help)
 #   rea-suite unpack identify|list|extract <file> [-o DIR] [--deep N] | kinds  installers and
 #                                            wrapped executables: the kind from the file's
 #                                            bytes, its content by the tool, REA or reader
@@ -719,6 +722,7 @@ case "$cmd" in
   bullfrog) uv run --offline --no-sync common/rea_suite/bullfrog.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   media) uv run --offline --no-sync common/rea_suite/media.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   unpack) uv run --offline --no-sync common/rea_suite/unpack.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
+  disc) uv run --offline --no-sync common/rea_suite/disc.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   yetibig) uv run --offline --no-sync common/rea_suite/yetibig.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   fastfile) uv run --offline --no-sync common/rea_suite/fastfile.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   unreal | ue3) uv run --offline --no-sync common/rea_suite/unreal.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;

@@ -17,7 +17,7 @@ import zlib
 from pathlib import Path
 from unittest.mock import patch
 
-from rea_suite import extcheck, psp
+from rea_suite import ciso, extcheck, psp
 from rea_suite.nids import NidTable
 
 SEGMENT_AT = 0x100  # file offset of the one loaded segment, which starts at address 0
@@ -347,7 +347,7 @@ class Containers(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, why):
                 lz4block.unpack(broken, 6 if why == "expected 6" else 11)
         with self.assertRaisesRegex(ValueError, "version 3"):
-            psp.CsoImage(io.BytesIO(struct.pack("<4sIQIBB2x", b"CISO", 0x18, 2048, 2048, 3, 0)))
+            ciso.Ciso(io.BytesIO(struct.pack("<4sIQIBB2x", b"CISO", 0x18, 2048, 2048, 3, 0)))
 
     def test_an_iso_without_psp_game_is_refused(self):
         image = iso({})

@@ -42,7 +42,8 @@ rea-suite psp info game.cso                                # the same from a CSO
 - CSO is a compressed ISO: an index of blocks, each raw deflate or stored plain (CISO v1). `rea-suite
   psp` reads it, maxcso's CSO v2 (deflate or LZ4 per block) and ZSO (`ZISO`, LZ4 blocks), as
   [maxcso's format notes](https://github.com/unknownbrackets/maxcso) describe them. LZ4 is decoded by
-  `lz4block.py` (pure Python, cross-checked against the `lz4` package both ways, 2026-11-15); checked
+  `lz4block.py` (the reader is `ciso.py`, shared with `rea-suite disc convert`, which writes the ISO
+  back; pure Python, cross-checked against the `lz4` package both ways, 2026-11-15); checked
   with synthetic images, not yet with a maxcso-made one. PPSSPP plays ISO and CSO.
 - Downloaded games and homebrew come as `EBOOT.PBP`: a container of PARAM.SFO, icons, sound and
   `DATA.PSP` (the module). `info` lists the sections. A PS1 classic's PBP has a disc image in `DATA.PSAR`

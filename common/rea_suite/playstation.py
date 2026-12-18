@@ -218,7 +218,7 @@ def image_kind(source: Path) -> str:
     if source.suffix.lower() == ".cue":
         return "cd"
     if source.suffix.lower() == ".chd":
-        raise ValueError("convert CHD with chdman first; see docs/PLAYSTATION.md")
+        raise ValueError("convert the CHD first: rea-suite disc convert (it runs chdman)")
     with source.open("rb") as stream:
         for sector, offset, kind in [(2352, 24, "cd"), (2352, 16, "cd"), (2048, 0, "iso")]:
             stream.seek(16 * sector + offset)

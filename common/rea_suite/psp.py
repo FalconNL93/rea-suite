@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from rea_suite import extcheck, lz4block
+from rea_suite import ciso, extcheck
 from rea_suite.nids import NidEntry, NidSource, NidTable
 
 PBP_MAGIC = b"\0PBP"
@@ -352,65 +352,6 @@ class IsoImage:
         return self.f.read(size)
 
 
-class CsoImage:
-    """A compressed UMD image (maxcso's README_CSO.md and README_ZSO.md): a header, an index of
-    block offsets (shifted left by `align`), then the blocks.
-
-    * CISO v0/v1: blocks are raw deflate; an index entry's top bit marks a block stored plain.
-    * CISO v2: a block whose stored length is `block` or more is plain; a shorter one is LZ4 when
-      its entry's top bit is set, else deflate.
-    * ZISO (ZSO): as v1, with LZ4 for deflate."""
-
-    def __init__(self, f):
-        self.f = f
-        head = f.read(0x18)
-        magic, header_size, total, block, version, align = struct.unpack("<4sIQIBB", head[:22])
-        known = {b"CISO": (0, 1, 2), b"ZISO": (0, 1)}
-        if version not in known.get(magic, ()) or not block or block % SECTOR:
-            raise ValueError(
-                f"{magic!r} version {version}, block size {block}: CSO v1/v2 and ZSO are read"
-            )
-        self.magic, self.version = magic, version
-        self.total, self.block, self.align = total, block, align
-        count = (total + block - 1) // block + 1
-        if count > (1 << 24):
-            raise ValueError("CSO index too large")
-        f.seek(max(header_size, 0x18))
-        self.index = struct.unpack(f"<{count}I", f.read(4 * count))
-
-    def block_data(self, n: int) -> bytes:
-        start, end = self.index[n], self.index[n + 1]
-        at, stop = (start & 0x7FFFFFFF) << self.align, (end & 0x7FFFFFFF) << self.align
-        self.f.seek(at)
-        raw = self.f.read(stop - at)
-        size = min(self.block, self.total - n * self.block)
-        high = bool(start & 0x80000000)
-        if self.version == 2:
-            if len(raw) >= self.block:
-                return raw[:size]
-            if high:
-                return lz4block.unpack(raw, size)
-        elif high:
-            return raw[:size]
-        elif self.magic == b"ZISO":
-            return lz4block.unpack(raw, size)
-        return zlib.decompressobj(-15).decompress(raw, self.block)
-
-    def read(self, offset: int, size: int) -> bytes:
-        if offset < 0 or offset + size > self.total:
-            raise ValueError(f"0x{offset:x}+0x{size:x} lies outside the image")
-        out = bytearray()
-        while size:
-            n, skip = divmod(offset, self.block)
-            piece = self.block_data(n)[skip : skip + size]
-            if not piece:
-                raise ValueError(f"CSO block {n} is short")
-            out += piece
-            offset += len(piece)
-            size -= len(piece)
-        return bytes(out)
-
-
 def iso_lookup(image: Image, path: str) -> tuple[int, int] | None:
     """(offset, size) of a file in an ISO 9660 image, by its path; None when absent."""
     pvd = image.read(16 * SECTOR, SECTOR)
@@ -463,7 +404,7 @@ def info(path: Path, names: dict[int, str] | None = None) -> dict:
         head = f.read(0x8800)
         if head[:4] in (b"CISO", b"ZISO"):
             f.seek(0)
-            return umd(CsoImage(f), names)
+            return umd(ciso.Ciso(f), names)
         if head[0x8001:0x8006] == b"CD001":
             return umd(IsoImage(f, path.stat().st_size), names)
     data = path.read_bytes()

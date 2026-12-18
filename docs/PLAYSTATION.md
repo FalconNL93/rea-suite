@@ -18,7 +18,7 @@ components selected. Selection runs setup.
 | dumpsxiso / mkpsxiso | Extract 2352-byte CD BIN/CUE; keep an XML layout to rebuild the CD | playstation | release binaries |
 | vgmstream (`vgmstream-cli`) | PS1/PS2 audio (VAG, VAB, XA, and middleware streams) to WAV; `rea-suite media` starts it by the file ([MEDIA.md](MEDIA.md)) | playstation, media | release binaries |
 | dumps2iso / mkps2iso | Extract a PS2 DVD (DVD-5/9, UDF) into files and an XML of its layout; rebuild it with every file at its original LBA | playstation | release binaries |
-| chdman | CHD images to CUE/BIN (CD) or ISO (DVD) | playstation | apt `mame-tools`, brew `rom-tools`; Windows: `chdman.exe` alone from MAME's release (`mame*b_x64.exe`, a 7-Zip self-extractor; tools.yml `mame-chdman`, checked against GitHub's digest), since MAME's winget installer needs an install location |
+| chdman | CHD images to CUE/BIN (CD) or ISO (DVD); `rea-suite disc convert` runs it ([DISCS.md](DISCS.md)) | always installed | apt `mame-tools`, brew `rom-tools`; Windows: `chdman.exe` alone from MAME's release (`mame*b_x64.exe`, a 7-Zip self-extractor; tools.yml `mame-chdman`, checked against GitHub's digest), since MAME's winget installer needs an install location |
 | ghidra_psx_ldr | PS-X EXE loader, PSX processor with GTE, PsyQ library signatures | playstation | exact-version Ghidra extension |
 | Emotion Engine: Reloaded | PS2 EE R5900/MMI/VU0 macro instructions, STABS from `.mdebug` (bundled x86_64 `stdump`), PCSX2 savestate import | playstation | exact-version Ghidra extension |
 | jPSXdec | PS1 audio/video and supported image assets; CLI and GUI | playstation | Java JAR; current release is beta and has non-commercial terms |
@@ -73,8 +73,9 @@ each overlay with its hash, address and Ghidra command.
 For split BIN tracks, pass the CUE and keep its referenced files inside the same directory tree.
 Raw BIN without a CUE can lose audio-track information. ISO9660 ISO files take the 7-Zip route;
 2352-byte CD images take the dumpsxiso route, regardless of filename extension. A CHD is refused:
-convert it first (`chdman extractcd -i game.chd -o game.cue` for a CD, `chdman extractdvd -i
-game.chd -o game.iso` for a DVD).
+convert it first with `rea-suite disc convert game.chd` (it runs `chdman extractcd` for a CD and
+`chdman extractdvd` for a DVD; [DISCS.md](DISCS.md) has the other packed images: CSO, ZSO, ECM,
+CCD, a PS1 EBOOT).
 
 | Output | Contents |
 |---|---|

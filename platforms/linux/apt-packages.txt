@@ -22,6 +22,8 @@ msitools
 # rea-suite unpack: a Snap or the image inside an AppImage (unsquashfs), an RPM's payload
 squashfs-tools
 rpm2cpio
+# chdman: CHD disc images to CUE/BIN or ISO (rea-suite disc, rea-suite unpack)
+mame-tools
 # compare two versions of a package or installer (minimal: without the huge recommends)
 diffoscope-minimal
 

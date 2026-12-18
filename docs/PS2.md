@@ -12,7 +12,7 @@ Components: `playstation`, and `decomp` for steps 6 and 7 (`rea-suite select`).
 ## 1. The disc, as data
 
 ```sh
-chdman extractdvd -i game.chd -o work/game-src/game.iso     # a DVD in CHD (extractcd for a CD title)
+rea-suite disc convert game.chd -o work/game-src/game.iso   # only for a CHD (also .cso, .zso)
 sha1sum work/game-src/game.iso                              # compare with the Redump entry
 rea-suite playstation work/game-src/game.iso --project work/game --ghidra
 ```

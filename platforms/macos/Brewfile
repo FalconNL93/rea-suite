@@ -24,6 +24,7 @@ brew "cabextract"
 brew "msitools"
 brew "squashfs" # unsquashfs, for rea-suite unpack
 brew "rpm2cpio"
+brew "rom-tools" # chdman, for rea-suite disc and rea-suite unpack
 brew "diffoscope"
 brew "sevenzip"
 brew "upx"       # tools.yml on Linux/Windows; upstream has no macOS build

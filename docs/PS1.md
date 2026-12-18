@@ -12,7 +12,7 @@ Components: `playstation`, and `decomp` for steps 6 and 7 (`rea-suite select`).
 ## 1. The disc, as data
 
 ```sh
-chdman extractcd -i game.chd -o work/game-src/game.cue     # only for a CHD
+rea-suite disc convert game.chd -o work/game-src/game.cue  # only for a CHD (also .ecm, .ccd, EBOOT.PBP)
 sha1sum work/game-src/*.bin                                 # compare with the Redump entry
 rea-suite playstation work/game-src/game.cue --project work/game --plan
 rea-suite playstation work/game-src/game.cue --project work/game --ghidra

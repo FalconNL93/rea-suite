@@ -6,6 +6,7 @@ past its input, copies from before the output's start or does not unpack to exac
 size is refused.
 
   unpack(src, size) -> bytes      exactly `size` bytes
+  unpack(src, size, padded=True)  the same, for a block with filler bytes after it (a ZSO's)
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ def _length(src: bytes, ip: int, base: int) -> tuple[int, int]:
             return base, ip
 
 
-def unpack(src: bytes, size: int) -> bytes:
+def unpack(src: bytes, size: int, padded: bool = False) -> bytes:
     out = bytearray()
     ip, end = 0, len(src)
     while True:
@@ -40,7 +41,8 @@ def unpack(src: bytes, size: int) -> bytes:
         ip += count
         if len(out) > size:
             raise ValueError(f"LZ4: output overrun past {size} bytes")
-        if ip == end:  # the last sequence: literals only
+        # The last sequence has literals only. A padded block ends where the output is full.
+        if ip == end or (padded and len(out) == size):
             break
         if ip + 2 > end:
             raise ValueError("LZ4: input overrun at an offset")
