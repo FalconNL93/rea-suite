@@ -72,6 +72,10 @@ Without Ghidra, on an XEX, its extracted image or a raw dump (`--base`, default 
 | `disasm <image> <address> [count]` | Capstone disassembly; undecoded words are marked (VMX128) |
 | `patch <base.xex> <patch.xexp> -o image.bin` | a title update's delta patch applied to its base: the new image (and `--header` the new XEX header); checks the base's key against the patch's and every patch block's SHA-1 |
 
+An extracted image is read by its sections' addresses, a linked PE by its file offsets. The file's
+length tells them apart: a linked PE ends where its last section's raw bytes end, an extracted image is
+longer or (an XEX that stops before `.reloc`) shorter. `--base` only says where the image loads.
+
 Title updates come as delta patches (`default.xexp`): LZX streams decoded with the base's bytes as a
 reference window. The suite's decoder is `lzx.py`. No permissive LZX implementation with a reference
 window was found to put behind it (2026-11-27): on PyPI, `pymspack` (BSD) binds only libmspack's archive

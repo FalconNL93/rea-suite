@@ -77,11 +77,18 @@ def pe_sections(data: bytes) -> tuple[int, int, dict[str, tuple[int, int, int, i
 
 def memory_layout(data: bytes) -> bool:
     """True for an image dumped as loaded (an XEX's extracted PE): its sections sit at their
-    RVAs and the file outgrows the raw layout its section table still describes."""
+    RVAs while its section table still gives the linker's file offsets.
+
+    The file's length decides, because nothing in the header says which layout it is: a linked
+    PE ends where its last section's raw bytes end, and a loaded image does not. A loaded image
+    is longer (sections spread out to their RVAs) or shorter: an XEX often holds less than the
+    raw layout, with .reloc cut off, and reading that one by file offsets put .text 0x5400 too
+    high in one game. A --base does not decide it: it only says where the image loads.
+    Limit: a linked PE with bytes appended after its last section reads as loaded."""
     _, _, sections = pe_sections(data)
     raw_end = max((raw + raw_size for _, _, raw, raw_size in sections.values()), default=0)
     moved = any(raw != rva for rva, _, raw, raw_size in sections.values() if raw_size)
-    return moved and len(data) > raw_end
+    return moved and len(data) != raw_end
 
 
 def loaded_headers(data: bytes) -> bytes:

@@ -152,6 +152,28 @@ def memory_layout(file_image: bytes) -> bytes:
     return bytes(out)
 
 
+RELOC = 0x4000
+
+
+def with_reloc(file_image: bytes) -> bytes:
+    """The synthetic PE with a third section, .reloc, at the end of its raw layout."""
+    out = bytearray(file_image)
+    pe_at = struct.unpack_from("<I", out, 0x3C)[0]
+    struct.pack_into("<H", out, pe_at + 6, 3)
+    struct.pack_into("<I", out, pe_at + 80, 0x3000 + RELOC)
+    struct.pack_into(
+        "<8sIIIIIIHHI", out, pe_at + 24 + 0xE0 + 80,
+        b".reloc", RELOC, 0x3000, RELOC, len(out), 0, 0, 0, 0, 0x42000040,
+    )  # fmt: skip
+    return bytes(out) + b"\xaa" * RELOC
+
+
+def cut_extract(file_image: bytes) -> bytes:
+    """An XEX's extracted image that ends before .reloc, as a real one does: the XEX holds
+    fewer bytes than the PE header's image size, so the file is shorter than the raw layout."""
+    return memory_layout(with_reloc(file_image))[:0x3000]
+
+
 LINKER_BASE = 0x400000
 
 
@@ -204,6 +226,41 @@ class PowerPcTests(unittest.TestCase):
         fixed = ppc.loaded_headers(dump)
         self.assertFalse(ppc.memory_layout(fixed))
         self.assertEqual(ppc.load(fixed).data[0x1000:], self.img.data[0x1000:])
+
+    def test_an_extracted_image_shorter_than_its_raw_layout_maps_by_rva(self):
+        dump = cut_extract(pe())
+        _, _, sections = ppc.pe_sections(dump)
+        self.assertGreater(max(raw + size for _, _, raw, size in sections.values()), len(dump))
+        self.assertTrue(ppc.memory_layout(dump))
+        img = ppc.load(dump)
+        self.assertEqual(ppc.disassemble(img, BASE + TEXT, 1)[0][2], "mflr r12")
+        leaf = BASE + TEXT + 0x20 * CALLERS
+        self.assertEqual(
+            [s for _, s, _ in ppc.callers(img, [leaf])],
+            [BASE + TEXT + 0x20 * n + 16 for n in range(CALLERS)],
+        )
+        self.assertEqual(ppc.load(dump, BASE).data, img.data)
+
+    def test_a_file_layout_pe_with_the_same_sections_maps_by_file_offset(self):
+        file_image = with_reloc(pe())
+        self.assertFalse(ppc.memory_layout(file_image))
+        img = ppc.load(file_image)
+        self.assertEqual(ppc.disassemble(img, BASE + TEXT, 1)[0][2], "mflr r12")
+        self.assertEqual(img.data[0x3000 : 0x3000 + RELOC], b"\xaa" * RELOC)
+
+    def test_the_cli_reports_code_addresses_of_a_short_extracted_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.bin").write_bytes(cut_extract(pe()))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                xbox360.main(["--caller-cwd", tmp, "disasm", "a.bin", hex(BASE + TEXT), "1"])
+                xbox360.main(
+                    ["--caller-cwd", tmp, "callers", "a.bin", hex(BASE + TEXT + 0x20 * CALLERS)]
+                )
+            lines = out.getvalue().splitlines()
+            self.assertEqual(lines[0], f"{BASE + TEXT:08X}  7d8802a6  mflr r12")
+            self.assertEqual([line.split("\t")[1] for line in lines[1:]],
+                             [f"{BASE + TEXT + 0x20 * n + 16:08X}" for n in range(CALLERS)])  # fmt: skip
 
     def test_an_extracted_image_is_read_at_the_xex_base_without_base(self):
         with tempfile.TemporaryDirectory() as tmp:
