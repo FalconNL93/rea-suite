@@ -91,8 +91,8 @@ def _base_image(base: bytes) -> tuple[bytes, bytes]:
     """The base's decrypted, expanded image (no base rewrite) and its unwrapped AES key."""
     info = xex.parse(base)
     ffi = info["headers"].get("FILE_FORMAT_INFO")
-    if not ffi or ffi["compression"] not in (0, 1):
-        raise XexPatchError("the base must be an uncompressed or basic-compressed XEX")
+    if not ffi or ffi["compression"] not in (0, 1, 2):
+        raise XexPatchError("the base must be a whole XEX (not a delta patch)")
     key = xex._aes(xex.RETAIL_KEY, bytes.fromhex(info["security"]["encrypted_aes_key"]), False)
     payload = base[int(info["pe_data_offset"], 16) :]
     payload = payload[: len(payload) // 16 * 16]

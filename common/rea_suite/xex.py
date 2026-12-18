@@ -4,18 +4,28 @@ From the CoD3 port's tools/xex_info.py, xex_extract.py and title_icon.py, made g
 every offset an XEX names is checked against the file, so a damaged or hostile file is refused
 with XexError rather than read past its end. Formats: Xenia's xex2_info.h and kernel/util/
 xex2.cc, free60's XEX documentation, and XEXLoaderWV's XEXHeader.java.
+
+The image is stored in one of three ways (FILE_FORMAT_INFO): as it is, "basic" (runs of stored
+bytes and zeros), or "normal": one LZX stream cut into a chain of blocks. The header names the
+first block's size and SHA-1; each block starts with the next one's size and SHA-1, then holds
+pieces of the stream (a u16 size and that many bytes), ended by a zero size. Xenia's
+xex_module.cc and idaxex's xex1tool read it so (BSD-3; read for facts).
 """
 
 from __future__ import annotations
 
+import hashlib
 import struct
 from functools import cache
 from pathlib import Path
 
-from rea_suite import xdbf
+from rea_suite import lzx, xdbf
 from rea_suite.text import decoded
 
 MAGIC = b"XEX2"
+# The formats before XEX2, of the kernels before the console's release (idaxex's list). Their
+# headers differ; idaxex and its xex1tool read them.
+OLDER_MAGICS = (b"XEX1", b"XEX%", b"XEX-", b"XEX?", b"XEX0")
 # The retail and devkit keys that wrap each title's AES key (public: Xenia, XEXLoaderWV, free60)
 RETAIL_KEY = bytes.fromhex("20B185A59D28FDC340583FBB0896BF91")
 DEVKIT_KEY = bytes(16)
@@ -92,6 +102,11 @@ class Reader:
 
 def parse(data: bytes) -> dict:
     """The XEX2 header as JSON-ready data (offsets and ids in hex)."""
+    if data[:4] in OLDER_MAGICS:
+        raise XexError(
+            f"an {data[:4].decode()} file: a format older than XEX2, from a kernel before the"
+            " console's release; this tool reads only XEX2 (idaxex's xex1tool reads the older ones)"
+        )
     if data[:4] != MAGIC:
         raise XexError("not an XEX2 (no XEX2 magic)")
     r = Reader(data)
@@ -219,18 +234,20 @@ def _aes(key: bytes, data: bytes, cbc: bool) -> bytes:
 def image(data: bytes) -> tuple[dict, bytes, str]:
     """The decrypted, decompressed image as loaded at its base; which key opened it.
 
-    Basic and no compression only: an LZX-compressed XEX (normal/delta) is refused with that
-    reason; `rea-suite xbox360 analyze` reads those through XEXLoaderWV."""
+    No, basic and normal (LZX) compression; a delta patch (.xexp) is no image of its own and is
+    refused with the command that applies it."""
     info = parse(data)
     r = Reader(data)
     ffi = info["headers"].get("FILE_FORMAT_INFO")
     if not ffi:
         raise XexError("no FILE_FORMAT_INFO header")
-    if ffi["compression"] not in (0, 1):
+    if ffi["compression"] == 3:
         raise XexError(
-            f"{ffi['compression_name']} compression is not read by this tool;"
-            " `rea-suite xbox360 analyze` opens it through XEXLoaderWV"
+            "a delta patch (delta compression) holds changes, not an image;"
+            " `rea-suite xbox360 patch <base.xex> <patch.xexp>` applies it"
         )
+    if ffi["compression"] not in (0, 1, 2):
+        raise XexError(f"compression {ffi['compression']} is not known to this tool")
     size = int(info["security"]["image_size"], 16)
     if not 0 < size <= MAX_IMAGE:
         raise XexError(f"image size 0x{size:x} out of range")
@@ -244,11 +261,17 @@ def image(data: bytes) -> tuple[dict, bytes, str]:
             for name, key in (("retail", RETAIL_KEY), ("devkit", DEVKIT_KEY))
         ]
     base = info["headers"].get("IMAGE_BASE_ADDRESS")
+    failure = "no PE image after decryption"
     for name, plain in candidates:
-        result = expand(r, int(ffi["offset"], 16), ffi["compression"], plain, size)
+        try:
+            result = expand(r, int(ffi["offset"], 16), ffi["compression"], plain, size)
+        except XexError as exc:  # a wrong key fails the first block's SHA-1
+            failure = str(exc)
+            continue
         if result[:2] == b"MZ":
             return info, at_base(result, int(base["value"], 16)) if base else result, name
-    raise XexError("no PE image after decryption (retail and devkit keys tried)")
+    tried = " (retail and devkit keys tried)" if ffi["encryption"] else ""
+    raise XexError(failure + tried)
 
 
 def at_base(img: bytes, base: int) -> bytes:
@@ -266,8 +289,11 @@ def at_base(img: bytes, base: int) -> bytes:
 
 
 def expand(r: Reader, ffi: int, compression: int, data: bytes, size: int) -> bytes:
+    """The image of `size` bytes from the decrypted payload, by the file format info at `ffi`."""
     if compression == 0:
         return (data + bytes(max(0, size - len(data))))[:size]
+    if compression == 2:
+        return _expand_normal(r, ffi, data, size)
     out, p = bytearray(), 0
     for j in range((r.u32(ffi) - 8) // 8):
         stored, zeros = r.u32(ffi + 8 + j * 8), r.u32(ffi + 12 + j * 8)
@@ -276,6 +302,41 @@ def expand(r: Reader, ffi: int, compression: int, data: bytes, size: int) -> byt
         out += data[p : p + stored] + bytes(zeros)
         p += stored
     return bytes(out + bytes(size - len(out)))
+
+
+def _expand_normal(r: Reader, ffi: int, data: bytes, size: int) -> bytes:
+    """Normal compression: the LZX stream gathered from the block chain, then decompressed."""
+    window = r.u32(ffi + 8)
+    window_bits = window.bit_length() - 1
+    if window != 1 << window_bits:
+        raise XexError(f"LZX window size 0x{window:x} is not a power of two")
+    block_size, block_hash = r.u32(ffi + 12), r.bytes(ffi + 16, 20)
+    stream, at, number = bytearray(), 0, 0
+    while block_size:
+        block = data[at : at + block_size]
+        if len(block) < block_size or block_size < 24:
+            raise XexError(f"compressed block {number}: {block_size} bytes do not fit the file")
+        if hashlib.sha1(block).digest() != block_hash:
+            raise XexError(f"compressed block {number}: its SHA-1 does not match")
+        p = 24
+        while True:
+            if p + 2 > block_size:
+                raise XexError(f"compressed block {number}: no end of its pieces")
+            piece = int.from_bytes(block[p : p + 2], "big")
+            p += 2
+            if piece == 0:
+                break
+            if p + piece > block_size:
+                raise XexError(f"compressed block {number}: a piece runs past its end")
+            stream += block[p : p + piece]
+            p += piece
+        at += block_size
+        block_size, block_hash = int.from_bytes(block[:4], "big"), block[4:24]
+        number += 1
+    try:
+        return lzx.decompress(bytes(stream), window_bits, size)
+    except lzx.LzxError as exc:
+        raise XexError(f"LZX: {exc}") from None
 
 
 @cache

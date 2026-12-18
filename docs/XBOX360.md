@@ -61,7 +61,7 @@ Without Ghidra, on an XEX, its extracted image or a raw dump (`--base`, default 
 | Command | Gives |
 | --- | --- |
 | `info <xex>` | the XEX2 headers as JSON: format, execution info, libraries, resources, security info |
-| `extract <xex> -o image.bin` | the decrypted (retail or devkit key) image as loaded, the XEX's base written into its PE header (the header keeps the linker's, such as 0x400000); basic compression only |
+| `extract <xex> -o image.bin` | the decrypted (retail or devkit key) image as loaded, the XEX's base written into its PE header (the header keeps the linker's, such as 0x400000); no, basic or normal (LZX) compression |
 | `imports <xex>` | import thunks with their names (Xenia's export tables, `common/rea_suite/data/`) |
 | `icon <xex> -o title.png\|.ico` | the dashboard title image from the title's XDBF resource |
 | `pdata <image> [address...]` | the `.pdata` function table, or the functions containing the addresses |
@@ -87,8 +87,13 @@ check: the image key and each patch block's SHA-1. The XEX page descriptors' SHA
 next descriptor) is not used: it reproduces for zero pages but not for pages with data, on a base image as
 well as a patched one, so what those hashes cover is still open.
 
-All are `rea-suite xbox360 <command>`. `extract` refuses LZX-compressed XEX files (normal and delta
-compression) with that reason; step 3's `analyze` reads them through XEXLoaderWV.
+All are `rea-suite xbox360 <command>`. `extract` reads an image stored as it is, with basic compression
+or with normal compression: one LZX stream (the same `lzx.py`, without a reference window) cut into a
+chain of blocks, the header naming the first block's size and SHA-1 and each block the next one's; every
+block's SHA-1 is checked. A delta patch is refused with the `patch` command to use, and the formats
+before XEX2 (`XEX1`, `XEX%`, `XEX-`, `XEX?`, `XEX0`: kernels before the console's release) are refused
+by name; idaxex's xex1tool reads those. The decoder is pure Python: an image of 25 MB takes about five
+seconds.
 
 - `info` gives the title id (CoD3: `415607E1`), the image base and size, the entry point, TLS, and the
   XDK libraries with their build (CoD3: XDK 2.0.3424 for D3D9, XAPILIB, XONLINE, XMEDIA and the rest).
@@ -102,8 +107,7 @@ config.
 ## Achievements, strings and presence: the SPA
 
 `rea-suite xbox360 spa <default.xex | .spa | XDBF> [--out DIR] [--format json|declarations] [--lang en-US]`
-reads the title's SPA: the XDBF resource the XEX names after its title id (an LZX-compressed XEX is
-refused, as `extract` refuses it; give the SPA itself then). It reads, by section:
+reads the title's SPA: the XDBF resource the XEX names after its title id. It reads, by section:
 
 | Section | Gives |
 | --- | --- |

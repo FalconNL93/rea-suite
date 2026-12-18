@@ -38,6 +38,16 @@ class Records(unittest.TestCase):
         with self.assertRaises(xexpatch.XexPatchError):
             xexpatch._records(record(0, 30, 8, 0), 0, 12, 15, bytearray(16))
 
+    def test_the_base_may_be_stored_in_any_of_the_three_ways(self):
+        from rea_suite.test_xex import make_xex, memory_image
+
+        for compression in (1, 2):
+            with self.subTest(compression=compression):
+                image, _ = xexpatch._base_image(make_xex(compression))
+                self.assertEqual(image, memory_image())
+        with self.assertRaisesRegex(xexpatch.XexPatchError, "not a delta patch"):
+            xexpatch._base_image(make_xex(3))
+
     def test_not_a_patch(self):
         with self.assertRaises(xexpatch.XexPatchError):
             xexpatch.apply(b"XEX2" + bytes(60), b"MZ" + bytes(60))

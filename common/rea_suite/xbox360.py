@@ -842,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--pitch", type=number, help="row pitch in texels (default: the width, aligned)")
     t.add_argument("--endian", choices=sorted(xenos.ENDIAN), default="none")
     pa = sub.add_parser("patch", help="apply a title update's delta patch (.xexp) to its base XEX")
-    pa.add_argument("base", type=Path, help="the base XEX (uncompressed or basic compression)")
+    pa.add_argument("base", type=Path, help="the base XEX")
     pa.add_argument("patch", type=Path, help="the delta patch (.xexp)")
     pa.add_argument("-o", "--output", type=Path, required=True, help="the patched image")
     pa.add_argument("--header", type=Path, help="also write the patched XEX header here")

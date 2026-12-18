@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
+import re
 import struct
 import tempfile
 import unittest
@@ -13,6 +15,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from rea_suite import ppc, xbox360, xex
+from rea_suite.test_lzx import BitWriter
 from rea_suite.test_xbox360 import BASE, CALLERS, TEXT, pe
 
 IMAGE_SIZE = 0x4000
@@ -45,12 +48,51 @@ def aes(key: bytes, data: bytes, cbc: bool) -> bytes:
     return cipher.update(data) + cipher.finalize()
 
 
+def lzx_stored(data: bytes, piece: int = 0x1800) -> bytes:
+    """An LZX stream of uncompressed blocks (the format's stored kind), `piece` bytes each."""
+    out = bytearray()
+    for at in range(0, len(data), piece):
+        part = data[at : at + piece]
+        w = BitWriter()
+        if at == 0:
+            w.bits(0, 1)  # no Intel E8 header
+        w.bits(3, 3)
+        w.bits(len(part) >> 8, 16)
+        w.bits(len(part) & 0xFF, 8)
+        out += w.data() + struct.pack("<3I", 1, 1, 1) + part + bytes(len(part) & 1)
+    return bytes(out)
+
+
+def normal_blocks(
+    stream: bytes, per_block: int = 0x1000, chunk: int = 0x700
+) -> tuple[bytes, bytes]:
+    """The stream in a normal-compression block chain; the first block's descriptor (size and
+    SHA-1) and the blocks. A block: the next block's size and SHA-1, chunks of a u16 size and
+    that many stream bytes, a zero size."""
+    blocks, descriptor = [], bytes(24)
+    for at in reversed(range(0, len(stream), per_block)):
+        part = stream[at : at + per_block]
+        chunks = b"".join(
+            struct.pack(">H", len(part[c : c + chunk])) + part[c : c + chunk]
+            for c in range(0, len(part), chunk)
+        )
+        block = descriptor + chunks + bytes(2)
+        blocks.insert(0, block)
+        descriptor = struct.pack(">I", len(block)) + hashlib.sha1(block).digest()
+    payload = b"".join(blocks)
+    return descriptor, payload + bytes(-len(payload) % 16)
+
+
 def make_xex(compression: int = 1, encrypted: bool = True, img: bytes | None = None) -> bytes:
-    """An XEX2 with basic compression (stored bytes, then zeros), retail-key encryption, one
-    import library, execution info and the title's XDBF resource; `img` replaces the image."""
+    """An XEX2 with basic compression (stored bytes, then zeros) or normal compression (an LZX
+    stream in a block chain), retail-key encryption, one import library, execution info and the
+    title's XDBF resource; `img` replaces the image."""
     img = memory_image() if img is None else img.ljust(IMAGE_SIZE, b"\0")
     stored = 0x3200  # the rest of the image is zeros
     payload = img[:stored]
+    first_block = b""
+    if compression == 2:
+        first_block, payload = normal_blocks(lzx_stored(img))
     session = bytes(range(16))
     if encrypted:
         payload = aes(session, payload, True)
@@ -74,6 +116,8 @@ def make_xex(compression: int = 1, encrypted: bool = True, img: bytes | None = N
     struct.pack_into(
         ">IHHII", out, ffi, 16, int(encrypted), compression, stored, IMAGE_SIZE - stored
     )
+    if compression == 2:
+        struct.pack_into(">IHHI24s", out, ffi, 0x24, int(encrypted), 2, 0x8000, first_block)
     struct.pack_into(">IIII4B", out, execution, 0x1234, 1, 1, TITLE, 0, 0, 1, 1)
     strings = b"xboxkrnl.exe\0\0\0\0"
     record = struct.pack(">I", 0x2C) + bytes(0x18) + struct.pack(">IIHH", 0x20000, 0x20000, 0, 1)
@@ -114,16 +158,36 @@ class XexTests(unittest.TestCase):
         icon = xex.ico(image)
         self.assertEqual(struct.unpack_from("<HHHBB", icon), (0, 1, 1, 64, 32))
 
-    def test_lzx_is_refused_with_the_way_that_reads_it(self):
-        with self.assertRaisesRegex(xex.XexError, "LZX.*rea-suite xbox360 analyze"):
-            xex.image(make_xex(compression=2))
+    def test_normal_compression_is_read_through_its_block_chain(self):
+        for encrypted in (True, False):
+            with self.subTest(encrypted=encrypted):
+                info, img, key = xex.image(make_xex(compression=2, encrypted=encrypted))
+                self.assertEqual(info["headers"]["FILE_FORMAT_INFO"]["lzx_window_size"], "0x8000")
+                self.assertEqual((key, img), ("retail" if encrypted else "plain", memory_image()))
+
+    def test_a_normal_compression_block_that_fails_its_sha1_is_refused(self):
+        data = bytearray(make_xex(compression=2, encrypted=False))
+        data[-0x40] ^= 1  # in the last block, which the block before it names
+        with self.assertRaisesRegex(xex.XexError, "block 4: its SHA-1 does not match"):
+            xex.image(bytes(data))
+
+    def test_a_delta_patch_is_refused_with_the_command_that_applies_it(self):
+        with self.assertRaisesRegex(xex.XexError, "delta.*rea-suite xbox360 patch"):
+            xex.image(make_xex(compression=3))
+
+    def test_the_older_formats_are_refused_by_name(self):
+        for magic in (b"XEX1", b"XEX%", b"XEX-", b"XEX?"):
+            with self.subTest(magic=magic):
+                wanted = f"an {re.escape(magic.decode())} file.*only XEX2"
+                with self.assertRaisesRegex(xex.XexError, wanted):
+                    xex.parse(magic + make_xex()[4:])
 
     def test_damaged_files_are_refused_not_overread(self):
         data = make_xex()
         with self.assertRaises(xex.XexError):
             xex.parse(data[:0x200])
         with self.assertRaisesRegex(xex.XexError, "no XEX2"):
-            xex.parse(b"XEX1" + data[4:])
+            xex.parse(b"XEXX" + data[4:])
         bad = bytearray(data)
         struct.pack_into(">I", bad, 0x14, 100000)
         with self.assertRaisesRegex(xex.XexError, "optional headers"):
