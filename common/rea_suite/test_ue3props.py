@@ -155,6 +155,21 @@ class Properties(unittest.TestCase):
         self.assertEqual(p["Mask"]["value"]["raw"], "0100ff")
         self.assertEqual(p["Empty"]["value"], {"count": 0})
 
+    def test_structs_nested_too_deep_stay_hex(self) -> None:
+        b = Builder()
+        t = Tags(b)
+        nest = t.end()
+        for _ in range(1500):
+            nest = t.struct("Inner", "Deep", nest) + t.end()
+        b.export(b.add_import("Core", "Class", 0, "Thing"), 0, "Thing", b.pack("i", 0) + nest)
+        package = ue3pkg.read(b.plain())
+        value = ue3props.decode(package, package.exports[0])["properties"][0]["value"]
+        for _ in range(100):
+            value = value[0]["value"]
+        while isinstance(value, list):
+            value = value[0]["value"]
+        self.assertEqual(set(value), {"raw"})
+
     def test_a_component_has_its_owner_before_the_net_index(self) -> None:
         package, _ = actor_package()
         mesh = ue3props.decode(package, package.exports[1])

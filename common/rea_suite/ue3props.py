@@ -114,7 +114,7 @@ def struct_value(package: Package, name: str, data: bytes) -> object:
         properties = read_properties(package, r, len(data))
         if r.at == len(data):
             return properties
-    except Ue3Error:
+    except (Ue3Error, RecursionError):  # structs nested deeper than Python's stack stay hex
         pass
     return {"raw": data.hex()}
 
