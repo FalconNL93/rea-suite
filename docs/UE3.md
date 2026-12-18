@@ -77,6 +77,10 @@ Every listing has `--json` for a script.
 - **A struct is read three ways.** A struct with a fixed layout (`Vector`, `Rotator`, `Color`, `Guid`,
   `Box`, `Matrix` and more) is read by that layout. Other structs are a property list of their own. A
   struct that is neither stays as bytes.
+- **A StaticMesh has its bounds** (version 756, licensee 0): `props` prints the origin, the half size of
+  the box (`box_extent`) and the radius of the sphere, in the mesh's own space. The actor's `Location`,
+  `Rotation` and `DrawScale` place them in the level. The object a `StaticMeshComponent` names in
+  `StaticMesh` is the mesh.
 - **A Matinee track is properties**: `InterpTrackMove` has `PosTrack` and `EulerTrack`, each a list of
   points with a time (`InVal`), a value (`OutVal`) and tangents.
 
@@ -180,7 +184,8 @@ scripts: they stay in `work/`.
 
 - **Native tails.** After its properties, a class can store data in its own layout: a StaticMesh its
   bounds and vertices, a Texture2D its mips, a Level everything after its actor list. `props` gives the
-  tail's offset and size. Only the Level's actor list is decoded. `LAYOUTS` in
+  tail's offset and size. The Level's actor list is decoded, and for version 756 with licensee 0 (Silent
+  Hill: Downpour) the bounds a StaticMesh's tail starts with. `LAYOUTS` in
   `common/rea_suite/ue3props.py` is where a game's tails and tagless structs go, by package version and
   licensee version.
 - **UnrealScript.** A class, a function and a state hold bytecode. The reader names them and gives

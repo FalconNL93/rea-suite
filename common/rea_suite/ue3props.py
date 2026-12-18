@@ -31,7 +31,10 @@ tree's knowledge, and the classes are in other packages), so the reader tries ea
 has, in the order above, and takes the first that reads as a full list with known type names.
 
 A class's native tail is the game's own layout. `TAILS` holds the tails every UE3 game shares (a
-Level's actor list); `LAYOUTS` is the hook for a game's own, by file and licensee version.
+Level's actor list); `LAYOUTS` is the hook for a game's own, by file and licensee version. The
+first entry is version 756 with licensee 0 (Silent Hill: Downpour): a StaticMesh's tail starts with
+its bounds (FBoxSphereBounds: the origin, the half size of the box, the radius of the sphere, seven
+floats) and its collision body (an object index).
 
 Checked on synthetic packages (test_ue3props.py) and on Silent Hill: Downpour (version 756).
 """
@@ -78,7 +81,7 @@ class Layout:
     tails: dict[str, Callable[[Package, Reader, int], object]] = field(default_factory=dict)
 
 
-# (file version, licensee version) -> Layout. Empty today: the generic reader covers the properties.
+# (file version, licensee version) -> Layout; filled below, after the tails it names.
 LAYOUTS: dict[tuple[int, int], Layout] = {}
 
 
@@ -321,6 +324,21 @@ def level_tail(package: Package, r: Reader, end: int) -> dict:
 
 
 TAILS: dict[str, Callable[[Package, Reader, int], object]] = {"Level": level_tail}
+
+
+def static_mesh_tail(package: Package, r: Reader, end: int) -> dict:
+    """A StaticMesh's tail starts with its bounds in the mesh's own space, then its collision
+    body. The collision tree, the vertices and the indexes after them are not read."""
+    values = r.unpack("7f")
+    if not all(math.isfinite(v) for v in values) or min(values[3:]) < 0:
+        raise Ue3Error("no bounds at the start of the tail")
+    bounds = {"origin": dict(zip("xyz", values[:3], strict=True)),
+              "box_extent": dict(zip("xyz", values[3:6], strict=True)),
+              "sphere_radius": values[6]}  # fmt: skip
+    return {"bounds": bounds, "body_setup": object_value(package, r.i32()), "rest_offset": r.at}
+
+
+LAYOUTS[(756, 0)] = Layout("Silent Hill: Downpour", tails={"StaticMesh": static_mesh_tail})
 
 
 def level_actors(package: Package, export: Export) -> list[int]:

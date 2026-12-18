@@ -219,6 +219,32 @@ class Levels(unittest.TestCase):
         with self.assertRaisesRegex(ue3pkg.Ue3Error, "no actor list"):
             ue3props.level_actors(package, package.exports[3])
 
+    def test_a_static_mesh_of_version_756_has_its_bounds(self) -> None:
+        for licensee, known in ((0, True), (5, False)):
+            b = Builder(licensee=licensee)
+            t = Tags(b)
+            mesh = b.add_import("Core", "Class", 0, "StaticMesh")
+            bounds = b.pack("7f", 0.0, -149.5, 10.0, 500.0, 0.25, 500.0, 707.5)
+            rest = b"the collision tree and the vertices"
+            b.export(mesh, 0, "Plane", b.pack("i", 3) + t.int("LightMapResolution", 32) + t.end() + bounds + b.pack("i", 0) + rest)  # fmt: skip
+            b.export(mesh, 0, "Broken", b.pack("i", 3) + t.end() + b.pack("7f", *[0.0] * 3, -1.0, 0.0, 0.0, 1.0) + bytes(4))  # fmt: skip
+            b.export(mesh, 0, "Short", b.pack("i", 3) + t.end() + bytes(9))
+            package = ue3pkg.read(b.plain())
+            tail = ue3props.decode(package, package.exports[0])["tail"]
+            with self.subTest(licensee=licensee):
+                self.assertEqual("value" in tail, known)
+                if not known:
+                    continue
+                self.assertEqual(tail["value"]["bounds"], {
+                    "origin": {"x": 0.0, "y": -149.5, "z": 10.0},
+                    "box_extent": {"x": 500.0, "y": 0.25, "z": 500.0},
+                    "sphere_radius": 707.5,
+                })  # fmt: skip
+                self.assertEqual(tail["value"]["body_setup"], {"object": 0, "path": ""})
+                self.assertEqual(tail["value"]["rest_offset"], tail["offset"] + 32)
+                for broken in package.exports[1:]:
+                    self.assertIn("error", ue3props.decode(package, broken)["tail"])
+
     def test_a_games_layout_adds_structs_and_tails(self) -> None:
         b = Builder(licensee=77)
         t = Tags(b)
@@ -232,7 +258,7 @@ class Levels(unittest.TestCase):
         layout = ue3props.Layout("test game", {"GamePair": ("if", ("count", "ratio"))},
                                  {"Thing": lambda package, r, end: r.bytes(1)[0]})  # fmt: skip
         ue3props.LAYOUTS[(756, 77)] = layout
-        self.addCleanup(ue3props.LAYOUTS.clear)
+        self.addCleanup(ue3props.LAYOUTS.pop, (756, 77))
         decoded = ue3props.decode(package, package.exports[0])
         self.assertEqual(decoded["properties"][0]["value"], {"count": 4, "ratio": 0.25})
         self.assertEqual(decoded["tail"]["value"], 42)

@@ -36,6 +36,9 @@ def level() -> bytes:
     b.export(classes["Level"], world, "PersistentLevel", b.pack("i", 0) + t.end() + actors)
     b.export(classes["InterpActor"], 2, "InterpActor", frame + b.pack("i", 5) + placed, RF_HAS_STACK, number=1)  # fmt: skip
     b.export(classes["PlayerStart"], 2, "PlayerStart", frame + b.pack("i", 6) + t.end(), RF_HAS_STACK, number=1)  # fmt: skip
+    mesh = b.add_import("Core", "Class", -5, "StaticMesh")
+    bounds = b.pack("7fi", 0.0, -149.5, 10.0, 500.0, 0.25, 500.0, 707.5, 0)
+    b.export(mesh, 0, "Plane", b.pack("i", 7) + t.end() + bounds + b"the rest of the mesh")
     return b.plain()
 
 
@@ -62,12 +65,12 @@ class Commands(unittest.TestCase):
         code, out, _ = self.run_command("info")
         self.assertEqual(code, 0)
         self.assertIn("big-endian: version 756, licensee 0, engine 7026, cooker 113", out)
-        self.assertIn("4 exports at", out)
+        self.assertIn("5 exports at", out)
         self.assertIn("compression: lzx", out)
         self.assertIn(f"plain package {len(self.plain):,} bytes", out)
         info = self.json_of("info")
         self.assertEqual((info["version"], info["compression"]), (756, "lzx"))
-        self.assertEqual(info["exports"]["count"], 4)
+        self.assertEqual(info["exports"]["count"], 5)
         self.assertEqual(info["additional_packages"], ["Other"])
 
     def test_decompress_writes_the_plain_package(self) -> None:
@@ -82,7 +85,7 @@ class Commands(unittest.TestCase):
         imports = self.json_of("imports")
         self.assertEqual(imports[2], {"import": -3, "class": "Core.Class", "path": "Engine.InterpActor"})  # fmt: skip
         code, out, _ = self.run_command("exports")
-        self.assertEqual((code, len(out.splitlines())), (0, 4))
+        self.assertEqual((code, len(out.splitlines())), (0, 5))
         self.assertRegex(
             out, r"(?m)^ +2 InterpActor +\d+ TheWorld\.PersistentLevel\.InterpActor_0$"
         )
@@ -104,6 +107,14 @@ class Commands(unittest.TestCase):
         self.assertIn("  Touching  (ArrayProperty)  40 items, read as object", out)
         self.assertIn("... 8 more (--json gives all)", out)
         self.assertIn("native tail: 20 bytes", self.run_command("props", "PersistentLevel")[1])
+
+    def test_props_prints_a_static_meshs_bounds(self) -> None:
+        out = self.run_command("props", "Plane")[1]
+        self.assertIn("native tail: 52 bytes at 0xc of the object", out)
+        self.assertIn("  bounds origin  x=0 y=-149.5 z=10", out)
+        self.assertIn("  bounds box_extent  x=500 y=0.25 z=500", out)
+        self.assertIn("  bounds sphere_radius  707.5", out)
+        self.assertEqual(self.json_of("props", "Plane")["tail"]["value"]["rest_offset"], 44)
 
     def test_a_targets_text_is_printed_escaped(self) -> None:
         _, out, _ = self.run_command("props", "2")

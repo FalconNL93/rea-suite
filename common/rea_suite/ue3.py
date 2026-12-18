@@ -192,6 +192,8 @@ def object_lines(package: Package, number: int, decoded: dict) -> list[str]:
     tail = decoded["tail"]
     if tail["size"]:
         lines.append(f"native tail: {tail['size']:,} bytes at {tail['offset']:#x} of the object")
+    if isinstance(tail.get("value"), dict) and "bounds" in tail["value"]:
+        lines += [f"  bounds {name}  {short(value)}" for name, value in tail["value"]["bounds"].items()]  # fmt: skip
     return lines
 
 
