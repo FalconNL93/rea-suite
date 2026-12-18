@@ -45,7 +45,7 @@ tools: `zarchive game.zar <folder>`, `extract-xiso -x -d <folder> game.iso` (com
   0x02080000 and XGD1's 0x18300000, as extract-xiso and xdvdfs do. `info` says which (`layout`).
 - `info`'s `default_xex.title_id` names the game (Condemned: `534507D2`); `executables` lists every
   `*.xex` and `*.dll`, `$SystemUpdate/` included, which a port ignores.
-- A Games on Demand package needs XGDTool first (Windows only, dormant upstream): `--zar` makes the .zar
+- A Games on Demand package needs XGDTool first (Windows only, one release, of 2024): `--zar` makes the .zar
   Xenia and this step read ([GAME-ARCHIVES.md](GAME-ARCHIVES.md) has what else was looked at).
   Project 1944's launcher also takes a GoD folder (`415607E1\00007000` for CoD3).
 - The disc holds `default.xex`, often further executables (CoD3: `codmp_xenonf.xex` for multiplayer) and
@@ -370,7 +370,9 @@ xbox360 check` and `REA_XBOX360_INTEGRATION=1` passed with it.
 - An `xbox360 info`-style identify step shared with the other platforms, and a census in one schema
   (the platform check of 2026-11-13, Part 3).
 - An oracle runner with sync points for Xenia Canary.
-- An audio converter for XMA in the suite (vgmstream reads it; not installed).
+- An audio converter for XMA of the route's own: vgmstream reads XMA and comes with the components
+  `playstation` and `gamecube` (`vgmstream-cli`, `common/tools.yml`), but no Xbox 360 component or
+  `rea-suite` command brings it yet.
 - REA cannot open an XEX.
 
 ## Outputs, kept where they belong

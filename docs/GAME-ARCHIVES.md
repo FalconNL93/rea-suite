@@ -23,8 +23,9 @@ is still the newest release; master's later commits (2024-2025) add CI builds an
 format change. Its reader misreads names of 128 bytes or more ("Directory contains invalid node"; it
 takes the length's high bits from the wrong byte, at v0.1.2 and master); `rea-suite zar` reads them.
 
-XGDTool's only release (v1.0.0, 2024) provides Windows binaries. It is dormant: no commit since
-2024-08-13 (ZArchive's last is 2025-08-30; checked 2026-11-13). Its Linux build needs git
+XGDTool's only release (v1.0.0, 2024-08-13) provides Windows binaries. The repository is not
+dormant: its last push is 2026-06-24, with no release since (checked 2026-12-18; ZArchive's last
+commit is 2025-08-30, checked 2026-11-13). It is GPL-3.0. Its Linux build needs git
 submodules, configure-time downloads and wxWidgets even for the CLI, which the suite's CMake builder
 does not provide. QuickBMS 0.12.0 is also published for Linux (static 32-bit x86) and macOS
 (x86_64, Rosetta 2); neither is configured until it has run on those hosts.
