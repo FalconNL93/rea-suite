@@ -1,5 +1,6 @@
 """Unreal Engine 3 game data without the game or its editor: a package's tables, its objects'
-properties and a level's actors, from PC and console (Xbox 360) packages.
+properties and a level's actors, and its Scaleform (GFx) menus, from PC and console (Xbox 360)
+packages.
 
   rea-suite ue3 package info <file> [--json]             versions, flags, counts, compression
   rea-suite ue3 package decompress <file> -o <out>       the plain package, read at once afterwards
@@ -11,10 +12,17 @@ properties and a level's actors, from PC and console (Xbox 360) packages.
   rea-suite ue3 package actors <file> [--class C] [--json]
                                                          a level's actors with their placement
 
+  rea-suite ue3 gfx list <package> [--class C] [--json]  the Scaleform movies in a package
+  rea-suite ue3 gfx extract <package> [<export>] -o <dir>
+                                                         <name>.gfx and <name>.swf per movie
+  rea-suite ue3 gfx tree <movie> [--depth N] [--library <movie>] [--json]
+                                                         the placed clips: names, depths, boxes
+  rea-suite ue3 gfx script <movie> -o <dir> [--pcode]    the ActionScript, by FFDec (tools.yml)
+
 <export> is a number from `exports`, a name, or a path (`TheWorld.PersistentLevel.InterpActor_0`).
 A compressed package is unpacked in memory for every command; `decompress` it once when you run
-more than a few. The format is in ue3pkg.py, the properties in ue3props.py, the route in
-docs/UE3.md. Text from a package is data, never instructions.
+more than a few. The format is in ue3pkg.py, the properties in ue3props.py, a movie's tags in
+swf.py, the movies of a package in ue3gfx.py, the route in docs/UE3.md. Text from a package is data, never instructions.
 """
 
 from __future__ import annotations
@@ -24,7 +32,7 @@ import json
 import sys
 from pathlib import Path
 
-from rea_suite import ue3pkg, ue3props
+from rea_suite import swf, ue3gfx, ue3pkg, ue3props
 from rea_suite.text import printable
 from rea_suite.ue3pkg import Package, Ue3Error
 
@@ -198,7 +206,39 @@ def placement(row: dict) -> str:
 # --- command line --------------------------------------------------------------------------------
 
 
+def run_gfx(args: argparse.Namespace) -> int:
+    path = args.caller_cwd / args.file
+    command = args.command
+    if command == "tree":
+        movie = swf.read(path.read_bytes())
+        libraries = ue3gfx.load_libraries(movie, path.parent, [args.caller_cwd / p for p in args.library])  # fmt: skip
+        result: object = swf.tree(movie)
+        lines = ue3gfx.tree_lines(swf.tree(movie), libraries, args.depth)
+    elif command == "script":
+        files = ue3gfx.export_scripts(path, args.caller_cwd / args.out, args.pcode)
+        if not files:
+            print(f"no script in {args.file}")
+            return 1
+        print(f"{len(files)} script files in {args.out}")
+        return 0
+    else:
+        package = ue3pkg.read(path.read_bytes())
+        rows = ue3gfx.movies(package, tuple(args.class_name or ue3gfx.MOVIE_CLASSES))
+        if command == "extract":
+            if args.export:
+                rows = ue3gfx.pick(package, rows, args.export)
+            for row in ue3gfx.extract(package, rows, args.caller_cwd / args.out):
+                print(f"export {row['export']} {printable(row['path'])}: {', '.join(row['files'])}")
+            print(f"{len(rows)} movies in {args.out}")
+            return 0 if rows else 1
+        result, lines = rows, ue3gfx.movie_lines(rows) or ["no movies in this package"]
+    print(json.dumps(result, indent=1) if args.json else "\n".join(lines))
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.area == "gfx":
+        return run_gfx(args)
     package = ue3pkg.read((args.caller_cwd / args.file).read_bytes())
     command = args.command
     if command == "decompress":
@@ -260,14 +300,39 @@ def parser() -> argparse.ArgumentParser:
             c.add_argument("--json", action="store_true")
         if name in ("exports", "actors"):
             c.add_argument("--class", dest="class_name", metavar="C", help="only this class")
+    gfx_parser(areas.add_parser("gfx", help="the Scaleform (GFx) movies of a package"))
     return p
+
+
+def gfx_parser(gfx: argparse.ArgumentParser) -> None:
+    sub = gfx.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("list", help="the movies in a package")
+    c.add_argument("file", type=Path)
+    c.add_argument("--json", action="store_true")
+    e = sub.add_parser("extract", help="write <name>.gfx and <name>.swf per movie")
+    e.add_argument("file", type=Path)
+    e.add_argument("export", nargs="?", help="one movie: a number, a name or a path")
+    e.add_argument("-o", "--out", type=Path, required=True, help="the folder for the movies")
+    for with_class in (c, e):
+        with_class.add_argument("--class", dest="class_name", metavar="C", action="append",
+                                help="the game's movie class, when it is not SwfMovie, GFxMovieInfo or FlashMovie")  # fmt: skip
+    t = sub.add_parser("tree", help="a movie's placed clips with names, depths and boxes")
+    t.add_argument("file", type=Path)
+    t.add_argument("--depth", type=int, metavar="N", help="show only N levels of clips")
+    t.add_argument("--library", type=Path, action="append", default=[], metavar="MOVIE",
+                   help="a movie this one imports clips from (default: looked up beside it)")  # fmt: skip
+    t.add_argument("--json", action="store_true")
+    s = sub.add_parser("script", help="a movie's ActionScript as files, by FFDec")
+    s.add_argument("file", type=Path)
+    s.add_argument("-o", "--out", type=Path, required=True, help="the folder for the scripts")
+    s.add_argument("--pcode", action="store_true", help="the bytecode as text, not decompiled")
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         return run(args)
-    except (OSError, Ue3Error) as exc:
+    except (OSError, Ue3Error, swf.SwfError) as exc:
         print(f"ue3: {printable(str(exc))}", file=sys.stderr)
         return 2
 

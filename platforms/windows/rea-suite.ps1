@@ -29,6 +29,7 @@
     .\platforms\windows\rea-suite.ps1 yetibig info|list|blob|diff|refs|check <Yeti.big> ...  # YETI engine archives (Lost: Via Domus, GRAW)
     .\platforms\windows\rea-suite.ps1 fastfile info|list|extract <file.ff> ...  # IW engine fastfiles (CoD4 PC)
     .\platforms\windows\rea-suite.ps1 ue3 package info|decompress|names|imports|exports|props|extract|actors <file> ...  # Unreal Engine 3 packages (PC, Xbox 360)
+    .\platforms\windows\rea-suite.ps1 ue3 gfx list|extract|tree|script <package or movie> ...  # a UE3 game's Scaleform menus: movies, placed clips, ActionScript by FFDec
     .\platforms\windows\rea-suite.ps1 le info|dump-object|dump-image|services <exe> ...  # LE/LX executables (DOS extenders)
     .\platforms\windows\rea-suite.ps1 frida <script.js> --pid|--name|--spawn ...  # Frida script, JSON lines
     .\platforms\windows\rea-suite.ps1 dosbox run|parse|compare|info ...  # a DOS program in DOSBox-X, its INT calls as JSON lines; dumps, input, region sequences
