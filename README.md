@@ -557,6 +557,7 @@ been run on macOS arm64 and Linux x86_64 (WSL2, 2026-11-03); Windows execution r
 
 | Tool | What it is for | Source |
 | --- | --- | --- |
+| strace, ltrace, bpftrace | Watch a running program on Linux: its system calls, its library calls, and kernel probes (bpftrace needs root) ([applications](docs/APPLICATIONS.md#4-trace)) | apt |
 | mitmproxy (`mitmproxy`, `mitmdump`, `mitmweb`) | Intercept and modify HTTP(S) traffic of an app; REA reads its captures; `rea-tools mitm-ca [--system]` puts its CA on an Android device | pip |
 | Wireshark, tshark | Capture and dissect any network traffic; REA analyzes captures with tshark | apt / brew cask / winget |
 | sigrok-cli | Decode logic analyzer and signal recordings; REA uses it (component `hardware`, Linux/macOS) | apt / brew |
@@ -572,6 +573,7 @@ been run on macOS arm64 and Linux x86_64 (WSL2, 2026-11-03); Windows execution r
 | unshield, cabextract, msitools / lessmsi | Unpack InstallShield, CAB and MSI installers (Windows: lessmsi; 7-Zip opens CABs) | apt / brew / winget |
 | squashfs-tools (`unsquashfs`), rpm2cpio | Read a Snap or the image inside an AppImage without running it; an RPM's payload as cpio (not on Windows) | apt / brew |
 | Binary Refinery (`r.emit`, `r.xtnsis`, `r.a3x`, ..., `binref`) | About 400 small commands for packed and obfuscated data; `rea-suite unpack` uses it for NSIS scripts, AutoIt, Nuitka onefile and the Inno Setup versions innoextract does not read. Every command has the prefix `r.`, so none hides a system command ([applications](docs/APPLICATIONS.md#binary-refinery)) | uv tool |
+| dfindexeddb (`dfindexeddb`, `dfleveldb`) | Read the IndexedDB and LevelDB files of a Chromium or Electron application (and Firefox's and Safari's IndexedDB) as JSON, deleted records included (Linux) | uv tool |
 | diffoscope | Compare two versions of a package, installer or archive in depth (not on Windows) | apt (`diffoscope-minimal`) / brew |
 | ipsw | Apple firmware and dyld_shared_cache: download, extract, class-dump, Mach-O info | tools.yml |
 | gitleaks | Find keys, tokens and passwords in extracted apps, bundles and firmware trees | tools.yml |

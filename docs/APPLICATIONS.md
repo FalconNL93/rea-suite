@@ -179,8 +179,24 @@ reading it did not answer the question.
   or `rea-suite frida` for the suite's observer scripts.
 - **REA** records a run as Evidence: `rea capture-process`, `rea capture-electron-scenario`,
   `rea capture-desktop-application` (Linux).
+- **strace** for system calls on Linux (files, sockets, processes):
+  `strace -f -e trace=file,network -o work/app/strace.log ./app`.
+- **ltrace** for calls into shared libraries on Linux: `ltrace -f -e 'fopen*+getenv' ./app`.
+- **bpftrace** for the whole system on Linux, as root, without touching the target:
+  `sudo bpftrace -e 'tracepoint:syscalls:sys_enter_openat /comm == "app"/ { printf("%s\n", str(args.filename)); }'`.
 - **A debugger** when you need state at one point: `pwndbg` (GDB) on Linux, `x64dbg` on Windows,
   `lldb` on macOS.
+
+### The data an Electron application keeps
+
+A Chromium or Electron application keeps its state in LevelDB folders under its profile
+(`IndexedDB/`, `Local Storage/leveldb/`). dfindexeddb reads them as JSON on Linux, deleted records
+included. Work on a copy of the folder: the application locks its own.
+
+```sh
+dfindexeddb db -s work/app/profile/IndexedDB/app_0.indexeddb.leveldb -f chromium -o jsonl
+dfleveldb db -s "work/app/profile/Local Storage/leveldb" -o jsonl
+```
 
 ## 5. Read TLS traffic
 

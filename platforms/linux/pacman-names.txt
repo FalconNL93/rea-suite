@@ -8,6 +8,7 @@ adb                 android-tools
 libxcb-cursor0      xcb-util-cursor
 # rpm2cpio is in rpm-tools; not yet checked on Arch
 rpm2cpio            rpm-tools
+libsnappy-dev       snappy
 xz-utils            xz
 procps              procps-ng
 python3             python

@@ -7,6 +7,11 @@
 lldb
 python3-lldb
 
+# Tracing a running program: system calls, library calls, kernel probes (bpftrace needs root)
+strace
+ltrace
+bpftrace
+
 # Network analysis (wireshark = GUI, works under WSLg)
 tshark
 wireshark
@@ -24,6 +29,8 @@ squashfs-tools
 rpm2cpio
 # chdman: CHD disc images to CUE/BIN or ISO (rea-suite disc, rea-suite unpack)
 mame-tools
+# headers for python-snappy, which dfindexeddb (common/uv-tools.txt) builds from source
+libsnappy-dev
 # compare two versions of a package or installer (minimal: without the huge recommends)
 diffoscope-minimal
 

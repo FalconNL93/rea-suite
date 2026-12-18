@@ -15,3 +15,8 @@ pyinstxtractor-ng
 # Inno Setup versions innoextract does not read. Its lief pin differs from the main
 # environment's. Every command has the prefix `r.` (REFINERY_PREFIX in common/env.sh).
 binary-refinery
+
+# dfindexeddb (Apache-2.0): Chromium's IndexedDB and LevelDB files (an Electron application's
+# data) as JSON; `dfindexeddb`, `dfleveldb`. It pins python-snappy 0.6.1, which has no wheel for
+# the suite's Python and builds against libsnappy (apt-packages.txt): Linux only for now.
+dfindexeddb @linux
