@@ -79,6 +79,10 @@
 #                                            (Doom, Quake 1 to 3, Call of Duty 1 and 2): pk3 and
 #                                            iwd in load order, PAK, WAD, a map's lumps and
 #                                            entities, MD2 and MD3 models (--help)
+#   rea-suite build grp|art|map info|list|extract <file> ...  Build engine game data (Duke
+#                                            Nukem 3D, Shadow Warrior): GRP archives, ART tiles
+#                                            to PNG with PALETTE.DAT, a MAP's sectors, walls and
+#                                            sprites (--help)
 #   rea-suite le info|dump-object|dump-image|services <exe> ...  LE/LX executables
 #                                            (DOS/4GW and other DOS extenders, VxDs, OS/2):
 #                                            header, objects, fixups; an object or the image
@@ -702,6 +706,7 @@ case "$cmd" in
   fastfile) uv run --offline --no-sync common/rea_suite/fastfile.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   ue3) uv run --offline --no-sync common/rea_suite/ue3.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   idtech) uv run --offline --no-sync common/rea_suite/idtech.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
+  build) uv run --offline --no-sync common/rea_suite/buildengine.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   le) uv run --offline --no-sync common/rea_suite/le.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   perfetto) uv run --offline --no-sync common/rea_suite/perfetto.py --caller-cwd "$CALLER_CWD" "${args[@]}" ;;
   mcp) exec uv run --offline --no-sync --quiet common/rea_suite/mcp_server.py "${args[@]}" ;;
