@@ -28,6 +28,7 @@
     .\platforms\windows\rea-suite.ps1 rmdp list|extract|find|inner <index.bin> ...  # Remedy packages
     .\platforms\windows\rea-suite.ps1 yetibig info|list|blob|diff|refs|check <Yeti.big> ...  # YETI engine archives (Lost: Via Domus, GRAW)
     .\platforms\windows\rea-suite.ps1 fastfile info|list|extract <file.ff> ...  # IW engine fastfiles (CoD4 PC)
+    .\platforms\windows\rea-suite.ps1 ue3 package info|decompress|names|imports|exports|props|extract|actors <file> ...  # Unreal Engine 3 packages (PC, Xbox 360)
     .\platforms\windows\rea-suite.ps1 le info|dump-object|dump-image|services <exe> ...  # LE/LX executables (DOS extenders)
     .\platforms\windows\rea-suite.ps1 frida <script.js> --pid|--name|--spawn ...  # Frida script, JSON lines
     .\platforms\windows\rea-suite.ps1 dosbox run|parse|compare|info ...  # a DOS program in DOSBox-X, its INT calls as JSON lines; dumps, input, region sequences
@@ -47,7 +48,7 @@
 #>
 #Requires -Version 7
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'yetibig', 'fastfile', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
+    [Parameter(Position = 0)][ValidateSet('setup', 'select', 'winget', 'update', 'reinstall', 'agents', 'analyze', 'playstation', 'xbox', 'xbox360', 'ps3', 'gamecube', 'psp', 'functions', 'steamstub', 'pe', 'census', 'zar', 'rmdp', 'yetibig', 'fastfile', 'ue3', 'le', 'perfetto', 'mcp', 'frida', 'dosbox', 'oracle', 'pad', 'run', 'doctor', 'status', 'tools', 'clean', 'lint', 'check')][string]$Command = 'setup',
     [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -259,6 +260,7 @@ switch ($Command) {
     'rmdp' { & uv run --offline --no-sync common\rea_suite\rmdp.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'yetibig' { & uv run --offline --no-sync common\rea_suite\yetibig.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'fastfile' { & uv run --offline --no-sync common\rea_suite\fastfile.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
+    'ue3' { & uv run --offline --no-sync common\rea_suite\ue3.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'le' { & uv run --offline --no-sync common\rea_suite\le.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'perfetto' { & uv run --offline --no-sync common\rea_suite\perfetto.py --caller-cwd $CallerCwd @Rest; exit $LASTEXITCODE }
     'mcp' { & uv run --offline --no-sync --quiet common\rea_suite\mcp_server.py @Rest; exit $LASTEXITCODE }
