@@ -126,6 +126,12 @@ installation.
 
 ## Git
 
+* **English text follows ASD-STE100 Simplified Technical English** (https://www.asd-ste100.org/; the owner,
+  2026-12-02, again 2026-12-18 for every repository): docs, messages, comments and commit messages. Use common
+  words with one meaning each. Keep sentences short: at most 20 words for an instruction, 25 for a description. Write
+  one instruction per sentence, in the imperative. Use the active voice and keep the articles. Do not use -ing words
+  as nouns. Use a plain verb, not a phrasal verb. Write steps as a numbered list. Names, code and quoted original
+  texts are exempt. The rule applies to new text; old docs are not rewritten.
 * Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as every
   platform repository's: `type(scope): imperative description` (types `feat` `fix` `perf`
   `refactor` `docs` `test` `build` `ci` `chore` `style` `revert`; a lowercase scope such as
