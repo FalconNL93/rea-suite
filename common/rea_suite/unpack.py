@@ -108,12 +108,20 @@ def die_verdict(kind: str | None, lines: list[str] | None) -> str | None:
     return "differs" if kind else f"names {', '.join(named)}"
 
 
+def route(unpacker: Unpacker, probe: Probe, match: Match) -> str:
+    """The kind is known from the bytes alone: a tool that is not installed is said as the route."""
+    try:
+        return unpacker.route(probe, match)
+    except UnpackError as exc:
+        return str(exc)
+
+
 def identify(path: Path, die: bool = True) -> dict:
     found = find(path)
     row: dict = {"file": path.name, "size": path.stat().st_size, "kind": None}
     if found:
         unpacker, match, probe = found
-        row.update(asdict(match), route=unpacker.route(probe, match))
+        row.update(asdict(match), route=route(unpacker, probe, match))
     if die:
         row["die"] = die_lines(path)
         row["die_verdict"] = die_verdict(row["kind"], row["die"])

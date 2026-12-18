@@ -319,11 +319,21 @@ class SecondOpinion(Folder):
 
     def test_identify_shows_both_and_makes_dies_words_printable(self) -> None:
         self.file("setup.exe", samples.pe(overlay=NSIS_HEADER))
-        with patch.object(unpack, "die_lines", return_value=["Installer: Nullsoft\\x1b[2J"]):
+        with (
+            patch.object(unpack, "die_lines", return_value=["Installer: Nullsoft\\x1b[2J"]),
+            patch.object(archive, "seven_zip", return_value="7z"),
+        ):
             out, _ = self.cli("identify", "setup.exe")
         self.assertIn("setup.exe: NSIS installer", out)
         self.assertIn("route    7z x", out)
         self.assertRegex(out, r"die +agrees")
+
+    def test_identify_names_the_kind_when_its_tool_is_not_installed(self) -> None:
+        self.file("setup.exe", samples.pe(overlay=NSIS_HEADER))
+        with patch.object(archive, "seven_zip", return_value=None):
+            out, _ = self.cli("identify", "--no-die", "setup.exe")
+        self.assertIn("setup.exe: NSIS installer", out)
+        self.assertIn("route    7-Zip is not installed (7zip): rea-suite setup", out)
 
     def test_die_is_asked_as_a_separate_program_and_may_be_absent(self) -> None:
         done = subprocess.CompletedProcess([], 1, "", "diec: die-python is not installed")
