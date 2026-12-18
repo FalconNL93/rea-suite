@@ -950,6 +950,24 @@ tools:
       windows:
         ksc: '**/bin/kaitai-struct-compiler.bat'
 
+  # JPEXS Free Flash Decompiler: the ActionScript of a Flash or Scaleform movie as text, for
+  # `rea-suite ue3 gfx script` (docs/UE3.md). A program of its own (GPL-3): the suite runs its
+  # command line and links or copies none of it (the owner, 2026-12-18). One zip for every
+  # platform, run on the suite's JDK. Pinned: version26.6.0 is the release `ue3 gfx script` was
+  # checked with; the SHA-256 is the one GitHub publishes for the asset.
+  ffdec:
+    github: jindrapetrik/jpexs-decompiler
+    version: version26.6.0
+    assets:
+      any: ['^ffdec_[\d.]+\.zip$']
+    sha256:
+      ffdec_26.6.0.zip: 91ca988d223ba111e0c73b70b2c4929e1d042083cae9c5be13bf605c5f5c2615
+    bin:
+      linux: &ffdec-bin
+        ffdec-cli: {path: ffdec-cli.jar, jar: true}
+      macos: *ffdec-bin
+      windows: *ffdec-bin
+
   # RenderDoc: frame captures of Direct3D 11/12, Vulkan and OpenGL (a port's renderer, or an old
   # game after Wine's or DXVK's translation). Its binaries are on renderdoc.org, not GitHub, so the
   # version is pinned and each download's SHA-256 too (hashed on first download, 2026-11-15:
