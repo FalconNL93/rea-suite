@@ -30,6 +30,8 @@ $env:UV_CACHE_DIR = "$Runtime\cache\uv"
 $env:UV_TOOL_DIR = "$Runtime\uv-tools"
 # Launchers live beside, not inside, UV_TOOL_DIR: uv treats every subdirectory there as a tool.
 $env:UV_TOOL_BIN_DIR = "$Runtime\uv-tools-bin"
+# Binary Refinery's commands (about 400: zstd, rev, md5, ...) get a prefix, as in common/env.sh.
+$env:REFINERY_PREFIX = 'r.'
 $env:FNM_DIR = "$Runtime\fnm"
 $env:npm_config_cache = "$Runtime\cache\npm"
 $env:DOTNET_ROOT = "$Runtime\dotnet"

@@ -19,6 +19,9 @@ innoextract
 unshield
 cabextract
 msitools
+# rea-suite unpack: a Snap or the image inside an AppImage (unsquashfs), an RPM's payload
+squashfs-tools
+rpm2cpio
 # compare two versions of a package or installer (minimal: without the huge recommends)
 diffoscope-minimal
 

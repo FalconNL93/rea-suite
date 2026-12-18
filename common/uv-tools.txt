@@ -9,3 +9,9 @@ unblob @linux
 
 # PyInstaller archive extractor (pins old pycryptodome and xdis)
 pyinstxtractor-ng
+
+# Binary Refinery (BSD-3-Clause, about 150 MB): a toolkit of some 400 units for packed and
+# obfuscated data. `rea-suite unpack` uses it for NSIS scripts, AutoIt, Nuitka onefile and the
+# Inno Setup versions innoextract does not read. Its lief pin differs from the main
+# environment's. Every command has the prefix `r.` (REFINERY_PREFIX in common/env.sh).
+binary-refinery

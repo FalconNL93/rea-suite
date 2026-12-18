@@ -59,6 +59,10 @@ export UV_CACHE_DIR="$REA_RUNTIME/cache/uv"
 export UV_TOOL_DIR="$REA_RUNTIME/uv-tools"
 # Launchers live beside, not inside, UV_TOOL_DIR: uv treats every subdirectory there as a tool.
 export UV_TOOL_BIN_DIR="$REA_RUNTIME/uv-tools-bin"
+# Binary Refinery (common/uv-tools.txt) installs a command per unit, about 400 of them, named
+# zstd, rev, md5, max, dump, ...: without a prefix they hide the system's own in this PATH. It
+# reads the prefix when uv builds it, so `emit` is `r.emit` here.
+export REFINERY_PREFIX="r."
 export FNM_DIR="$REA_RUNTIME/fnm"
 export npm_config_cache="$REA_RUNTIME/cache/npm"
 export DOTNET_ROOT="$REA_RUNTIME/dotnet"

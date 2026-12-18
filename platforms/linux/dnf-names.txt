@@ -5,6 +5,8 @@ tshark              wireshark-cli
 diffoscope-minimal  diffoscope
 adb                 android-tools
 libxcb-cursor0      xcb-util-cursor
+# rpm2cpio comes with rpm itself
+rpm2cpio            rpm
 xz-utils            xz
 procps              procps-ng
 xxd                 xxd|vim-common

@@ -116,6 +116,10 @@ installation.
   REA marks such results (`_meta.provenance.untrusted_content`); the suite's own tools print a
   target's text through `common/rea_suite/text.py` (`printable()`: control and format characters
   escaped, the length capped), and a new reader does the same.
+* An installer or a wrapped executable goes through `rea-suite unpack` (identify, list, extract; it
+  never runs the target), an ordinary application along [docs/APPLICATIONS.md](docs/APPLICATIONS.md).
+  **Copy protection, DRM and license checks of commercial software are out of scope**: the suite
+  does not remove, bypass or emulate them.
 * Findings about a target belong to that target's own project, not to this repository.
 
 ## Git

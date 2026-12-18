@@ -7,6 +7,9 @@ commands; [AGENTS.md](../AGENTS.md) the rules for working on the suite.
 
 From an original game to what a port, a decompilation or a recompilation needs.
 
+- [APPLICATIONS.md](APPLICATIONS.md): an ordinary desktop application, from its installer to its code
+  and its network traffic (`rea-suite unpack`, the framework, TLS capture), and what is out of scope
+  (copy protection, DRM, license checks).
 - [PC-WIN32.md](PC-WIN32.md): a 32-bit Windows game onto winrt, from the installer to the first frame.
 - [WIN9X-WIN16.md](WIN9X-WIN16.md): the Windows 95, 98 and 16-bit era's traps (installers, CD audio,
   DirectDraw, Glide, palettes, timers, copy protection).

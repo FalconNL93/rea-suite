@@ -7,7 +7,8 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import IO
 
@@ -42,6 +43,22 @@ def _stop(child: subprocess.Popen, grace: float) -> None:
             return
 
 
+def _wait(
+    child: subprocess.Popen, timeout: float, watch: Callable[[], None] | None, poll: float
+) -> int:
+    if watch is None:
+        return child.wait(timeout=timeout)
+    deadline = time.monotonic() + timeout
+    while True:
+        left = deadline - time.monotonic()
+        try:
+            return child.wait(timeout=max(0.0, min(poll, left)))
+        except subprocess.TimeoutExpired:
+            if left <= poll:
+                raise
+            watch()
+
+
 def run(
     command: Sequence[str],
     cwd: Path,
@@ -49,19 +66,23 @@ def run(
     timeout: float,
     env: Mapping[str, str] | None = None,
     grace: float = GRACE_SECONDS,
+    watch: Callable[[], None] | None = None,
+    poll: float = 2.0,
+    stdin: int | None = None,
 ) -> int:
     """Runs the command into the log; raises TimeoutExpired past the limit (after stopping it),
-    CalledProcessError on a non-zero exit."""
+    CalledProcessError on a non-zero exit, and what `watch` raises."""
     with subprocess.Popen(
         list(command),
         cwd=cwd,
+        stdin=stdin,
         stdout=log,
         stderr=subprocess.STDOUT,
         env=dict(env) if env is not None else None,
         start_new_session=os.name != "nt",
     ) as child:
         try:
-            code = child.wait(timeout=timeout)
+            code = _wait(child, timeout, watch, poll)
         except BaseException:
             if child.poll() is None:
                 _stop(child, grace)

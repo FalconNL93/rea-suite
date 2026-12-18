@@ -22,6 +22,8 @@ brew "innoextract"
 brew "unshield"
 brew "cabextract"
 brew "msitools"
+brew "squashfs" # unsquashfs, for rea-suite unpack
+brew "rpm2cpio"
 brew "diffoscope"
 brew "sevenzip"
 brew "upx"       # tools.yml on Linux/Windows; upstream has no macOS build
