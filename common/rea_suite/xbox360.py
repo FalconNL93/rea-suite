@@ -31,6 +31,10 @@ profile, a save, a Games on Demand game), and a profile's GPD from one:
   rea-suite xbox360 package extract <package> [path...] -o DIR
   rea-suite xbox360 gpd <file.gpd> [-o JSON] [--images DIR]
                                                       achievements with their state, settings, titles
+  rea-suite xbox360 xui info|list    <archive.xzp> [-o OUT]    a user interface's archive (XUIZ)
+  rea-suite xbox360 xui extract <archive.xzp> [path...] -o DIR
+  rea-suite xbox360 xui scene   <scene.xur> [--classes JSON] [-o JSON]
+                                                      objects, properties, timelines and keys
 
 Without Ghidra, on an XEX, its extracted PE image, or a raw memory dump (--base):
 
@@ -94,6 +98,8 @@ from rea_suite import (
     xenos,
     xex,
     xexpatch,
+    xui,
+    xuiz,
     zar,
 )
 from rea_suite.text import printable
@@ -702,6 +708,15 @@ def gpd_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def xui_command(args: argparse.Namespace) -> int:
+    path = (args.caller_cwd / args.file).resolve()
+    if args.action == "scene":
+        classes = xui.Classes.load(args.caller_cwd / args.classes) if args.classes else None
+        emit(args, json.dumps(xui.read(path.read_bytes(), classes), indent=1) + "\n")
+        return 0
+    return containers.run(xuiz.open_archive(path), args)
+
+
 def texture(args: argparse.Namespace) -> int:
     data = (args.caller_cwd / args.file).read_bytes()[args.offset :]
     if args.fetch:
@@ -903,6 +918,13 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("file", type=Path)
     g.add_argument("-o", "--output", type=Path, help="write the JSON here")
     g.add_argument("--images", type=Path, help="write the images (PNG) into this folder")
+    ui = sub.add_parser("xui", help="an XUI archive (.xzp): info, list, extract; a scene (.xur)")
+    ua = ui.add_subparsers(dest="action", required=True)
+    containers.add_actions(ua, "archive")
+    sc = ua.add_parser("scene", help="a scene's objects, properties and timelines as JSON")
+    sc.add_argument("file", type=Path)
+    sc.add_argument("--classes", type=Path, help="JSON with the title's own classes")
+    sc.add_argument("-o", "--output", type=Path, help="write the JSON here")
     t = sub.add_parser("texture", help="a Xenos texture's base level to PNG")
     t.add_argument("file", type=Path)
     t.add_argument("-o", "--output", type=Path, required=True, help="the PNG to write")
@@ -956,6 +978,8 @@ def main(argv: list[str] | None = None) -> int:
             return package(args)
         if args.command == "gpd":
             return gpd_command(args)
+        if args.command == "xui":
+            return xui_command(args)
         if args.command == "spa":
             return spa_command(args)
         if args.command in STATIC:

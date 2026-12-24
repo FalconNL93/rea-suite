@@ -203,6 +203,35 @@ real one (list, read the first file, verify an STFS volume) and, when
 suite) is on PATH, compares that file with its extraction. Run it on the first real package before
 relying on the reader, the SVOD layouts above all: their sector arithmetic is Xenia's, taken as it is.
 
+## User interface: scenes and archives (XUI)
+
+```sh
+rea-suite xbox360 xui info    <archive.xzp>
+rea-suite xbox360 xui list    <archive.xzp> > files.tsv
+rea-suite xbox360 xui extract <archive.xzp> [path...] -o DIR
+rea-suite xbox360 xui scene   <scene.xur> [--classes own.json] [-o scene.json]
+```
+
+- **The archive** (`XUIZ`) holds scenes, pictures and sounds. It is a file, or a resource in an XEX.
+- **A scene** (`XUIB` version 5) is a tree of objects. `scene` writes each object with its class, its
+  properties, its `children`, the named `frames` of its timeline and its `tracks`. A track moves
+  properties of one child through `keys`. Times are in frames. The file does not give the frame rate.
+- **The file has no names of properties.** `xui.py` holds them per class. A wrong table shifts every
+  later byte, so the reader stops at the first contradiction. The error names the class and the offset.
+  `unknownN` is a property with a known type and an unknown name.
+- **A title can have classes of its own.** Give them with `--classes`, a JSON file:
+  `{"MyScene": ["XuiScene", "Name:str unknown1:bool"]}`. The types are in `xui.TYPES`.
+
+Code: `common/rea_suite/xuiz.py` (behind `containers.py`) and `xui.py`. The layouts come from the
+bytes of scenes that the owner has, the names from the texts in the dashboard's program. Its code was not read.
+
+Checked on 2026-12-24 on the scenes of four versions of the console's dashboard: 1115 of 1139 scenes
+were read to their last byte. In the 40 files that give a total, the number of objects agreed. The other 24
+use three classes for advertisements (`XuiBOTDScene`, `XuiBOTDContainer`, `XuiFall07BOTDScene`) that
+the tables do not have. The scenes of a game were not tried. The names of the interpolations and of the
+frame commands are read from their use, not from a definition.
+`REA_XBOX360_XUI_SAMPLE=<folder>` reads every `.xur` below a folder.
+
 ## A game's data: zones, rawfiles, textures and menus
 
 Infinity Ward's engine on the Xbox 360 ships its data in `.ff` fast files (zones). The suite reads them
@@ -416,7 +445,7 @@ The recompiled-games list (2026-11-12) has two more CoD3 ports, and the CoD3 por
 
 `uv run --no-sync python -m unittest rea_suite.test_xex rea_suite.test_xbox360 rea_suite.test_spa
 rea_suite.test_containers rea_suite.test_xcontent rea_suite.test_xenos rea_suite.test_iwzone rea_suite.test_lzx
-rea_suite.test_xexpatch rea_suite.test_xenon rea_suite.test_iwload rea_suite.test_iwgfx` in `common/` (synthetic
+rea_suite.test_xexpatch rea_suite.test_xenon rea_suite.test_iwload rea_suite.test_iwgfx rea_suite.test_xui` in `common/` (synthetic
 samples; `test_containers` builds .zar files and XGD1/2/3 disc images, `test_xcontent` content packages (STFS,
 Games on Demand) and GPD files, `test_xex` an XEX of each compression, `test_iwzone` zones, images and menus to
 CoD2's layout, `test_xenos` tiled textures); `REA_XBOX360_DISC_SAMPLE=<.zar or image>` runs `disc info` on a real game,
