@@ -48,6 +48,8 @@ From an original game to what a port, a decompilation or a recompilation needs.
   clips with names and boxes, the ActionScript). `rea-suite ue3` is the older name.
 - [IDTECH.md](IDTECH.md): id Tech game data with `rea-suite idtech` (pk3, iwd, PAK and WAD archives, a map's
   lumps and entities, MD2 and MD3 models; Doom, Quake 1 to 3, Call of Duty 1 and 2).
+- [ACTIVEWORLDS.md](ACTIVEWORLDS.md): Active Worlds family clients (Active Worlds, DeltaWorlds): the route
+  (census, RTTI classes, the renderer DLL's interface), the protocol in outline, the files.
 - [BUILD.md](BUILD.md): Build engine game data with `rea-suite build` (GRP archives, ART tiles to PNG, a MAP's
   sectors, walls and sprites; Duke Nukem 3D, Shadow Warrior).
 - [EPIC-TOOLS.md](EPIC-TOOLS.md): a plan for `rea-suite epic`, an analyzer for Epic Games Store games
